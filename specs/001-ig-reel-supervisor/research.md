@@ -24,15 +24,39 @@ its URL"), so signed/expiring or bot-protected hosts are excluded.
 
 ## 2. TTS provider + rate-limit fallback
 
-**Decision**: Default Farsi TTS = Gemini 3.8 Flash TTS + prebuilt voice **Charon**
-(config `tts_voice = "gemini:Charon"`), Edge-TTS `fa-IR-DilaraNeural` kept as a
-key-free fallback only. On a TTS 429 / rate-limit the FR-13 retry/backoff path runs;
-per the spec clarification, the system falls back to weaker Gemini TTS models and
-retries, and only if all configured models fail does the day-missed path trigger.
+**Decision (superseded 2026-10-11)**: Default Farsi TTS = Gemini 3.8 Flash TTS +
+prebuilt voice **Charon** (config `tts_voice = "gemini:Charon"`). The Edge-TTS
+`fa-IR-DilaraNeural` key-free fallback is **dropped** — no Edge-TTS (or any other
+non-Gemini provider) is ever used as a TTS fallback. On a hard TTS failure
+the FR-6 stage walks an ordered, config-driven chain of Gemini TTS models (primary
+`[app] gemini_tts_model_name` first, then the `[supervisor] tts_model_fallbacks`
+chain best→worst:
+`gemini-3.8-flash-tts` → `gemini-3.1-flash-tts-preview` → `gemini-2.5-flash-preview-tts`
+→ `gemini-3.8-flash-lite-tts`) and succeeds on the first model with remaining daily
+budget; only if every configured Gemini model fails does the FR-13 day-missed
+path trigger.
+
+**Error classification (clarified 2026-10-11)**:
+- **Walkable** (advance to next model in chain): 429 (quota), 503 (capacity),
+  transient network errors (timeout, connection reset).
+- **Terminal** (skip chain entirely → day-missed with specific error reason):
+  401/403 (auth), 400 (bad-request), 404 (model-not-found).
+
+**Chain-walk timing (clarified 2026-10-11)**: The entire chain walk is one FR-013
+attempt. Each model receives a single call (no per-model retries). The 3 backoff
+delays (30s/120s/600s) apply between full chain walks, not between individual
+models. Worst-case wall-time = 4 models × 1 call + 2 × (30+120+600)s ≈ ~24 min
+before day-missed fires.
 
 **Rationale**: Auditioned Edge-TTS (flat question intonation), Azure (deferred), Fish
 Audio Farsi (weak accents); Charon delivered the best Farsi prosody. Free tier = 10
-req/day; production = paid Gemini TTS.
+req/day; production = paid Gemini TTS. Edge-TTS was ultimately rejected as a
+fallback floor on 2026-10-04/11 (operator): quality too flat to be a usable backup,
+and it would silently drop narration quality below the audition standard whenever
+the Gemini primary is quota-exhausted — so the fallback chain is Gemini-only
+(model switch, config-only, no code change). Terminal errors (401/403/400/404)
+are not re-runnable across models (same key / same malformed request), so
+wasting chain slots on them is pointless.
 
 ## 3. LLM provider abstraction + fallback
 

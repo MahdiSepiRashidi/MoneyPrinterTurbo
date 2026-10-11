@@ -51,6 +51,8 @@ picked → unused   (reject / day-missed / TTS all-models-fail: all 5 candidates
 | `caption` | str | 1-2 line Farsi caption (FR-10) |
 | `hashtags` | list[str] | 3-5 Farsi-first hashtags (FR-10) |
 | `narration_file` | str | Path to generated MP3 |
+| `tts_model_used` | str \| null | The Gemini TTS model name that actually produced the narration (FR-005 audit) |
+| `tts_models_tried` | list[str] | Ordered list of all models attempted in the chain walk (empty if primary succeeded) |
 | `video_file` | str | Path to final MP4 |
 | `post_status` | `not_scheduled`\|`scheduled`\|`posted`\|`failed`\|`manual` | |
 | `scheduled_time_tehran` | str | 20:00 weekday / 14:00 Friday |

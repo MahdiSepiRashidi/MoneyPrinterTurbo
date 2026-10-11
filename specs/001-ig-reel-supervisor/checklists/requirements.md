@@ -31,4 +31,4 @@
 
 ## Notes
 
-- All items pass. No clarification markers remain. Ready for `/speckit.clarify` or `/speckit.plan`.
+- All items pass. No clarification markers remain. Re-validated 2026-10-11 after TTS fallback clarifications (FR-006 error classification, FR-013 chain-walk interaction). Ready for `/speckit.plan`.

@@ -440,17 +440,92 @@ def _default_generate_audio(task_id: str, params, tts_text: str, model: Optional
     When ``model`` is given, ``config.app["gemini_tts_model_name"]`` is temporarily
     pointed at it for the duration of the call so the gemini TTS dispatch picks
     that model; the original value is restored afterwards.
+
+    On a TTS failure (``generate_audio`` returns ``None``), this raises a
+    ``RuntimeError`` so the caller can classify the failure (walkable vs
+    terminal) per FR-006.
     """
     from app.services import task as mpt_task  # noqa: PLC0415
     if model is None:
-        return mpt_task.generate_audio(task_id, params, tts_text)
-    from app.config import config as mpt_config  # noqa: PLC0415
-    original = mpt_config.app.get("gemini_tts_model_name", "")
-    mpt_config.app["gemini_tts_model_name"] = model
-    try:
-        return mpt_task.generate_audio(task_id, params, tts_text)
-    finally:
-        mpt_config.app["gemini_tts_model_name"] = original
+        result = mpt_task.generate_audio(task_id, params, tts_text)
+    else:
+        from app.config import config as mpt_config  # noqa: PLC0415
+        original = mpt_config.app.get("gemini_tts_model_name", "")
+        mpt_config.app["gemini_tts_model_name"] = model
+        try:
+            result = mpt_task.generate_audio(task_id, params, tts_text)
+        finally:
+            mpt_config.app["gemini_tts_model_name"] = original
+
+    if result is None or (isinstance(result, tuple) and result[0] is None):
+        raise RuntimeError(
+            f"TTS failed for model '{model or '<primary>'}'"
+        )
+    return result
+
+
+# ---------------------------------------------------------------------------
+# TTS error classification (FR-006)
+# ---------------------------------------------------------------------------
+
+# Error patterns that are walkable (advance to the next model in the chain).
+# These are transient or capacity-related: the model may succeed on a retry
+# under a different model, or the specific model is simply out of budget.
+_WALKABLE_PATTERNS = (
+    "429",                    # quota exceeded
+    "resource_exhausted",     # google API error code string
+    "quota",                  # generic quota language
+    "503",                    # service unavailable
+    "unavailable",            # capacity
+    "connection",            # transient network
+    "timeout",                # transient network
+    "timed out",             # transient network
+    "disconnect",            # transient network
+    "no audio content",       # empty response (model-specific, try next)
+    "no audio data",         # empty response (model-specific, try next)
+    "invalid audio",         # model produced unusable output
+    "failed to load pcm",    # format issue with this model's output
+)
+
+# Error patterns that are terminal (skip the chain, go to day-missed).
+# These are config/credential errors: retrying with a different model will
+# not help because the root cause is the API key, the request shape, or the
+# model not existing at all.
+_TERMINAL_PATTERNS = (
+    "api key is not set",
+    "401",
+    "403",
+    "unauthorized",
+    "forbidden",
+    "400",
+    "bad request",
+    "404",
+    "model not found",
+    "not found",
+    "missing required package",
+    "importerror",
+)
+
+
+def _classify_tts_failure(exc: Exception) -> str:
+    """Classify a TTS failure exception as 'walkable' or 'terminal'.
+
+    Walkable errors (429 quota, 503, transient network) advance to the next
+    model in the fallback chain. Terminal errors (401/403/400/404, missing
+    API key, ImportError) skip the chain entirely and go to the day-missed
+    path immediately (FR-006).
+    """
+    msg = str(exc).lower()
+    for pattern in _TERMINAL_PATTERNS:
+        if pattern in msg:
+            return "terminal"
+    for pattern in _WALKABLE_PATTERNS:
+        if pattern in msg:
+            return "walkable"
+    # Default: treat unknown errors as walkable so the chain gets a chance.
+    # This is conservative — a misclassified walkable error wastes one call
+    # but a misclassified terminal error would silently skip the whole chain.
+    return "walkable"
 
 
 def _recent_hook_rows(hook_store: Optional[HookRotationStore], today: str) -> list[str]:
@@ -607,12 +682,41 @@ def make_tts_stage(
             candidates = _tts_model_candidates(cfg)
             audio_file, audio_duration, _sub_maker = None, None, None
             failed = 0
+            terminal_error: Optional[str] = None
             for model in candidates:
-                audio_file, audio_duration, _sub_maker = synthesize(model)
                 models_tried.append(model or _primary_tts_model(cfg))
-                if audio_file is not None and audio_duration is not None:
-                    break
-                failed += 1
+                try:
+                    audio_file, audio_duration, _sub_maker = synthesize(model)
+                    if audio_file is not None and audio_duration is not None:
+                        break
+                    failed += 1
+                except Exception as exc:
+                    # Classify: walkable errors advance to next model; terminal
+                    # errors skip the remaining chain and go to day-missed.
+                    classification = _classify_tts_failure(exc)
+                    if classification == "terminal":
+                        terminal_error = str(exc)
+                        logger.error(
+                            "FR-6: run {} TTS terminal error on model '{}': {} — "
+                            "skipping remaining chain, routing to day-missed",
+                            run.run_id, model, terminal_error,
+                        )
+                        break
+                    failed += 1
+                    logger.warning(
+                        "FR-6: run {} TTS walkable failure on model '{}': {}",
+                        run.run_id, model, exc,
+                    )
+            if terminal_error is not None:
+                # Terminal error: record on the run and raise immediately (FR-006).
+                run.tts_models_tried = models_tried
+                run.last_error = f"Terminal TTS error: {terminal_error}"
+                active_store.upsert_run(run)
+                raise RuntimeError(
+                    f"run {run.run_id}: TTS terminal failure on model "
+                    f"'{models_tried[-1] if models_tried else '?'}' — {terminal_error} "
+                    f"(task {task_id}, voice '{cfg.tts_voice}')"
+                )
             if failed:
                 logger.warning(
                     "FR-6: run {} TTS hard-failed on {} model(s) of {} "
@@ -620,18 +724,24 @@ def make_tts_stage(
                     run.run_id, failed, len(candidates),
                 )
             if audio_file is None or audio_duration is None:
+                run.tts_models_tried = models_tried
+                run.last_error = f"TTS failed on all models {models_tried}"
+                active_store.upsert_run(run)
                 raise RuntimeError(
                     f"run {run.run_id}: TTS failed on all models "
                     f"{models_tried} (task {task_id}, voice '{cfg.tts_voice}')"
                 )
+            # Success: record which model produced the narration (FR-005 audit).
+            run.tts_model_used = models_tried[-1] if models_tried else None
+            run.tts_models_tried = models_tried
+            run.last_error = None
+            logger.info(
+                "FR-6: run {} TTS ok (rate {}, model {}): {}s -> {}",
+                run.run_id, voice_rate, run.tts_model_used, audio_duration, audio_file,
+            )
             if TTS_MIN_SECONDS <= audio_duration <= TTS_MAX_SECONDS:
                 run.narration_file = audio_file
-                run.last_error = None
                 active_store.upsert_run(run)
-                logger.info(
-                    "FR-6: run {} TTS ok (rate {}): {}s -> {}",
-                    run.run_id, voice_rate, audio_duration, audio_file,
-                )
                 return
             next_rate = _next_voice_rate(voice_rate, audio_duration)
             if reruns >= MAX_TTS_RERUNS or next_rate == voice_rate:
@@ -803,4 +913,5 @@ __all__ = [
     "TEHRAN_TZ",
     "_primary_tts_model",
     "_tts_model_candidates",
+    "_classify_tts_failure",
 ]

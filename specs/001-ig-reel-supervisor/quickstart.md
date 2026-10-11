@@ -60,7 +60,9 @@ uv run python -X utf8 -m pytest -q test/supervisor/test_flow.py
 
 **Expect**: 3-attempt backoff (30/120/600 s), one fallback-provider attempt,
 checkpoint advances only on success, `resume <run_id>` continues at the right
-stage, day-missed alert fires only after the post time.
+stage, day-missed alert fires only after the post time. TTS stage: whole Gemini
+model chain walk is one FR-013 attempt (single call per model, backoff between
+full walks); 401/403/400/404 skip the chain → terminal day-missed.
 
 ## 6. End-to-end daily flow (fully mocked)
 

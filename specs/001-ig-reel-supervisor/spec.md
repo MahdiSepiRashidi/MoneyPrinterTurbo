@@ -10,6 +10,11 @@
 
 ## Clarifications
 
+### Session 2026-10-11
+
+- Q: Which TTS failure conditions trigger the Gemini model fallback chain walk vs. terminal failure? → A: Only 429 (quota), 503 (capacity), and transient network errors walk the chain; 401/403/400/404 are terminal and go straight to the day-missed path without trying the next model.
+- Q: How does the FR-013 backoff interact with the Gemini model chain walk? → A: The whole chain walk is one FR-013 attempt — single call per model, no per-model retries; 3 full chain walks with backoff delays (30s/120s/600s) between them.
+
 ### Session 2026-10-07
 
 - Q: If a script fails automated validation and the operator does not reply to the `retry` / `miss-day` prompt by the deadline, what should the system do by default? → A: Auto-retry generation once; if that retry also fails, miss the day (no reel built, candidates released).
@@ -89,7 +94,7 @@ Once the script passes automated validation, the system generates Farsi TTS narr
 
 ### Edge Cases
 
-- What happens when the TTS provider is rate-limited (Gemini free tier = 10 requests/day)? The system falls back to weaker Gemini TTS models and retries; if all configured models fail, the day is missed and the operator is informed of the reason via Telegram.
+- What happens when the TTS provider is rate-limited (Gemini free tier = 10 requests/day)? The system walks the configured Gemini TTS model fallback chain (single call per model, no per-model retries); 429/503/transient errors advance to the next model, while 401/403/400/404 are terminal and skip the chain entirely. The whole chain walk is one FR-013 attempt (3 backoff delays between full walks). If every walk fails, the day is missed and the operator is informed of the reason via Telegram.
 - How does the system handle a day when the script fails automated validation? The operator is notified via Telegram with the specific failure reason and offered `retry` / `miss-day`; `retry` regenerates and re-validates, `miss-day` releases all 5 candidate cards to `unused`, records the day-missed alert, and no reel is built. If the operator does not respond by the deadline, the system auto-retries generation once; if that retry also fails, the day is missed and the candidates are released to `unused`.
 - What happens when the public media host is unreachable at post time? Buffer's `createPost` returns an error; after 3 retry attempts the manual fallback path (Story 4, scenario 6) is triggered.
 - What happens when fewer than 5 unused cards exist at 08:00? However many exist are sent with a warning; if zero exist, the operator receives an "ingest more books" alert and the day is skipped.
@@ -104,14 +109,14 @@ Once the script passes automated validation, the system generates Farsi TTS narr
 - **FR-003**: If no operator reply by 18:00 Tehran (weekday) or 12:00 Tehran (Friday), system MUST pick one candidate at random and proceed without further operator input.
 - **FR-004**: System MUST generate a 150-220-word Farsi reel script from the picked card, TTS-ready (correct ZWNJ, harakat, prosody punctuation), with a rotating hook type that does not repeat within the last 7 days.
 - **FR-005**: System MUST validate the generated script against TTS-readiness rules before building any media; a script that passes validation MUST proceed automatically to the media pipeline without operator input; a script that fails MUST notify the operator via Telegram with the specific failure reason and offer a `retry` (regenerate + re-validate) and a `miss-day` option; if the operator does not respond by the deadline the system MUST auto-retry generation once, and if that retry also fails the day is missed (no reel built, day-missed alert recorded, candidates released to `unused`).
-- **FR-006**: System MUST generate a Farsi TTS narration (60-90s) from the validated script via a pluggable provider; the provider switch MUST be config-only.
+- **FR-006**: System MUST generate a Farsi TTS narration (60-90s) from the validated script via a pluggable provider; the provider switch MUST be config-only. On a hard TTS failure, the system MUST walk an ordered, config-driven fallback chain of Gemini TTS models and succeed on the first model with remaining daily budget; no Edge-TTS or other non-Gemini provider MUST ever be used as a TTS fallback. Only when every configured Gemini model fails does the FR-013 day-missed alert path trigger. **Error classification for chain walk**: only 429 (quota exceeded), 503 (service unavailable/capacity), and transient network errors trigger advancement to the next model in the chain. Authentication (401/403), bad-request (400), and model-not-found (404) errors are terminal: they MUST NOT advance the chain and MUST route directly to the day-missed path with the specific error reason recorded.
 - **FR-007**: System MUST fetch daily background music that has not been used the previous day; if the external music API is unavailable, the system MUST fall back to a built-in music pool.
 - **FR-008**: System MUST select stock video clips that are semantically fit, 30-day deduplicated, and suppress clips with download counts above a configured threshold.
 - **FR-009**: System MUST assemble the final reel as 1080x1920 (9:16), 60-90s, ≤48 MB, with burned Farsi subtitles using a Farsi-capable font, at a configured CRF and bitrate cap.
 - **FR-010**: System MUST generate a 1-2 line Farsi caption (not a verbatim repeat of the narration) with exactly one follow+bio CTA, plus 3-5 Farsi-first hashtags, and store both on the run.
 - **FR-011**: System MUST post the reel to Instagram via the Buffer middleware at 20:00 Tehran (weekday) / 14:00 Tehran (Friday), using a public non-expiring media URL; the picked card MUST transition to `used` only when the Buffer post reaches `sent` status.
 - **FR-012**: If the Buffer post fails after all retries, system MUST send the video file + caption to the operator via Telegram for manual posting; `post_status: manual` MUST be recorded; the operator confirms the manual post via a dedicated command.
-- **FR-013**: Every pipeline stage MUST be wrapped in a 3-attempt retry with exponential backoff (30s, 120s, 600s); after the primary LLM provider exhausts retries, a fallback provider MUST be attempted once; checkpoint MUST advance only on success.
+- **FR-013**: Every pipeline stage MUST be wrapped in a 3-attempt retry with exponential backoff (30s, 120s, 600s); after the primary LLM provider exhausts retries, a fallback provider MUST be attempted once; checkpoint MUST advance only on success. For the TTS stage specifically (FR-006), the entire Gemini model chain walk counts as a single FR-013 attempt: each model in the chain receives one call (no per-model retries), and the 3 backoff delays apply between full chain walks, not between individual models.
 - **FR-014**: System MUST support switching the LLM provider via configuration alone (no code changes); a `resume <run_id>` command MUST allow the operator to continue a failed run from its last checkpoint.
 - **FR-015**: The Telegram bot MUST be the sole operator surface; all operator actions (card pick, validation-failure retry / miss-day choice, manual post confirmation, resume, key refresh) MUST be completable entirely through it, with all replies in Farsi.
 - **FR-016**: System MUST ship as a single Docker image containing the video pipeline, the supervisor scheduler, and the Telegram bot; the container MUST run with `TZ=Asia/Tehran` and resume any non-terminal run on startup.

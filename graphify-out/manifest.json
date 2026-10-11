@@ -1404,15 +1404,15 @@
     "semantic_hash": ""
   },
   "supervisor/store.py": {
-    "mtime": 1791301065.8107016,
-    "seen": 1791301824.677597,
-    "ast_hash": "f20951302b0a4a84e850c977190c9f70",
+    "mtime": 1791746240.1586826,
+    "seen": 1791749655.568363,
+    "ast_hash": "718b0a43ec3a254bab412ea7f3077059",
     "semantic_hash": ""
   },
   "supervisor/flow.py": {
-    "mtime": 1791301087.7389438,
-    "seen": 1791301824.677585,
-    "ast_hash": "0f593b4abd72455a13959239245abdc7",
+    "mtime": 1791746945.6459348,
+    "seen": 1791749655.56811,
+    "ast_hash": "be0e4679dae8dcb76ad7400218cfb4e6",
     "semantic_hash": ""
   },
   "supervisor/ingest.py": {
@@ -2178,21 +2178,21 @@
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/checklists/requirements.md": {
-    "mtime": 1791393462.0571034,
-    "seen": 1791398284.7536542,
-    "ast_hash": "89e2027e75306d2ae41a5ab54c2393c7",
+    "mtime": 1791744806.0174472,
+    "seen": 1791749655.5697234,
+    "ast_hash": "20a6f724b30d0c9664ddba417a28691d",
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/plan.md": {
-    "mtime": 1791398231.426538,
-    "seen": 1791398284.7536588,
-    "ast_hash": "d130c170e3459a8ea021a9aff5b71318",
+    "mtime": 1791745182.275097,
+    "seen": 1791749655.569765,
+    "ast_hash": "cd0a9d1d61361337fcc6b6a919bbfb2c",
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/spec.md": {
-    "mtime": 1791397796.3456335,
-    "seen": 1791398284.753663,
-    "ast_hash": "a1d92c2b91772c96e34c0467ce3aa32f",
+    "mtime": 1791744777.563079,
+    "seen": 1791749655.5697849,
+    "ast_hash": "1a1009d9ca408e7e89dfb0475ff23742",
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/contracts/buffer-reel-post.md": {
@@ -2214,21 +2214,33 @@
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/data-model.md": {
-    "mtime": 1791398334.3172717,
-    "seen": 1791398437.1726382,
-    "ast_hash": "f59c524d13afeea12299da1445b6a485",
+    "mtime": 1791745337.21897,
+    "seen": 1791749655.5697567,
+    "ast_hash": "5cdea16e2c9e1baceb7b567a664537e7",
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/quickstart.md": {
-    "mtime": 1791398394.3800306,
-    "seen": 1791398437.1726456,
-    "ast_hash": "f1968e72063c62053b953a9058197b94",
+    "mtime": 1791745253.9160976,
+    "seen": 1791749655.5697722,
+    "ast_hash": "81de64476d057d40cbbc50c296d650a8",
     "semantic_hash": ""
   },
   "specs/001-ig-reel-supervisor/research.md": {
-    "mtime": 1791398312.4194589,
-    "seen": 1791398437.1726482,
-    "ast_hash": "8537eded5cbf4fa3dbc33ef3a60eeec5",
+    "mtime": 1791745212.8329232,
+    "seen": 1791749655.569779,
+    "ast_hash": "1659ad93a3f01a0f310b9a4dcbc6bbd4",
+    "semantic_hash": ""
+  },
+  "specs/001-ig-reel-supervisor/tasks.md": {
+    "mtime": 1791749200.3831336,
+    "seen": 1791749655.5697927,
+    "ast_hash": "cbda50802e69bdba0ec9b6c815566c75",
+    "semantic_hash": ""
+  },
+  "storage/tasks/sup-run-test/audio.mp3": {
+    "mtime": 1791749273.2560296,
+    "seen": 1791749655.5707264,
+    "ast_hash": "6d0bb00954ceb7fbee436bb55a8397a9",
     "semantic_hash": ""
   }
 }

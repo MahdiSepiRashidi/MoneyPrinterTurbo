@@ -38,7 +38,27 @@ def main() -> int:
     candidates = flow._tts_model_candidates(cfg)
     print(f"primary model: {primary}")
     print(f"fallback chain (ordered best->worst): {candidates}")
-    assert primary == "gemini-3.8-flash-tts", f"expected primary to be the exhausted model, got {primary}"
+    # The primary is whatever [app] gemini_tts_model_name currently is; the chain
+    # (primary + tts_model_fallbacks) must contain at least one other model so a
+    # walk is meaningful. (The old hardcoded 'gemini-3.8-flash-tts' expectation
+    # is dropped: it assumed a specific config no longer in effect.)
+    assert len(candidates) > 1, f"expected a non-trivial fallback chain, got {candidates}"
+
+    # When run with --exhausted-PRIMARY, temporarily repoint the primary to a
+    # deliberately-invalid model so the stage is forced to walk the chain even
+    # when no real model is quota-exhausted. This exercises the walk logic live.
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--exhausted", dest="exhausted", action="store_true",
+                        help="Force a chain walk by pointing the primary at an "
+                             "invalid model name (live proof, no real quota needed)")
+    args, _ = parser.parse_known_args()
+
+    if args.exhausted:
+        from app.config import config as mpt_config
+        mpt_config.app["gemini_tts_model_name"] = "gemini-0.0-definitely-exhausted"
+        primary = "gemini-0.0-definitely-exhausted"
+        print(f"(--exhausted) forcing primary to {primary!r} to force a chain walk")
 
     print(f"word count: {len(_FARSI_SCRIPT.replace(chr(0x060c), ' ').split())}")
 

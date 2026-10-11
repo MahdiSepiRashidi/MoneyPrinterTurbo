@@ -164,6 +164,8 @@ class DailyRun:
     retry_count: int = 0
     rewrite_count: int = 0
     last_error: Optional[str] = None
+    tts_model_used: Optional[str] = None
+    tts_models_tried: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)

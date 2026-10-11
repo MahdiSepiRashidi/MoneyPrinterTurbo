@@ -49,6 +49,14 @@ distribution; runs via `python -m supervisor`).
   through `[proxy]` (SOCKS5).
 - No Meta developer account; Buffer middleware owns the IG posting credentials.
 - LLM provider switch is config-only (FR-14); Gemini free tier = 10 TTS req/day.
+- TTS fallback is Gemini-model-chain-only (FR-6): no Edge-TTS or other non-Gemini
+  provider is ever a TTS fallback; the ordered `[supervisor] tts_model_fallbacks`
+  chain is walked on a 429/503/transient failure. Error classification: 429/503/
+  transient-network advance to the next model; 401/403/400/404 are terminal (skip
+  the chain, go straight to day-missed with the specific error reason). Chain-walk
+  timing: single call per model (no per-model retries); the whole chain walk is one
+  FR-013 attempt (3 backoff delays 30s/120s/600s between full walks). Only
+  all-models-fail triggers the day-missed path.
 - Farsi fonts: Vazirmatn TTFs committed to `resource/fonts/` (R-3).
 
 **Scale/Scope**: Single operator, one Telegram chat, ≤ 5 cards sent per day,
