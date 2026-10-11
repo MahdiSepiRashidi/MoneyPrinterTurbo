@@ -110,6 +110,20 @@ def _creator_info(value: Any) -> dict[str, str] | None:
     return creator or None
 
 
+def _pexels_download_count(value: Any) -> int | None:
+    """Pexels 视频的下载量统计（FR-8 高频素材压制用）。
+
+    计划中的 ``download_count`` 字段名尚未经过线上验证（plan P-1b：本部署的
+    ``pexels_api_keys`` 还未配置），因此按"取到就用、取不到视为未知（None）"
+    处理：缺失或非数值只意味着该素材不参与高频压制，不影响搜索与下载。
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    if not math.isfinite(value):
+        return None
+    return int(value)
+
+
 def _material_source_record(item: MaterialInfo, local_path: str) -> dict[str, Any]:
     """
     为成功下载的素材生成轻量来源记录。
@@ -412,6 +426,7 @@ def search_videos_pexels(
                         "asset_id": (
                             str(v.get("id")) if v.get("id") is not None else None
                         ),
+                        "downloads": _pexels_download_count(v.get("download_count")),
                         "source_page": _safe_public_url(v.get("url")),
                         "creator": _creator_info(v.get("user")),
                         "rendition": {

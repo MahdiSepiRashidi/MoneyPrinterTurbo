@@ -148,6 +148,14 @@ class DailyRun:
     script_farsi: Optional[str] = None
     narration_file: Optional[str] = None
     video_file: Optional[str] = None
+    # FR-7: the day's BGM decision (Pexels track or built-in fallback) recorded
+    # by the bgm stage; the FR-9 build applies it to VideoParams.
+    bgm_file: Optional[str] = None
+    bgm_track_id: Optional[str] = None
+    # FR-8: the day's clip selection recorded by the clips stage; the FR-9
+    # build turns clip_materials back into MPT MaterialInfo objects.
+    clip_terms: list[str] = field(default_factory=list)
+    clip_materials: list[dict] = field(default_factory=list)
     caption: Optional[str] = None
     hashtags: list[str] = field(default_factory=list)
     post_status: str = "not_scheduled"

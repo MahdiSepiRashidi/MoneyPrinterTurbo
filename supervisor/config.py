@@ -29,6 +29,11 @@ class SupervisorConfig:
         self.buffer_reel_type: str = supervisor.get("buffer_reel_type", "reel")
         self.buffer_media_host: str = supervisor.get("buffer_media_host", "cloudinary")
         self.clip_max_downloads: int = supervisor.get("clip_max_downloads", 10000)
+        # FR-8: the stock-footage source for the clip search seam. Any MPT
+        # provider with a matching `search_videos_<source>` function works
+        # (pexels, pixabay, coverr). Config-only switch (FR-14-style): e.g.
+        # pexels paused new API key issuance, so this deployment uses pixabay.
+        self.clip_source: str = supervisor.get("clip_source", "pexels")
         self.bgm_moods: list[str] = supervisor.get("bgm_moods", ["calm", "motivational", "reflective", "hopeful"])
         self.bgm_volume: float = supervisor.get("bgm_volume", 0.2)
         self.retry_backoff_seconds: str = supervisor.get("retry_backoff_seconds", "30,120,600")

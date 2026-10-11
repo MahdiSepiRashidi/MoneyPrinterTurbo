@@ -747,13 +747,24 @@ def make_post_stage(cfg) -> Stage:
 def build_drivable_stages(cfg) -> list[Stage]:
     """Assemble the concrete stages available today, ordered by checkpoint boundary.
 
-    The TTS (FR-6) and post stages ship now; the remaining media sub-steps
-    (FR-7 BGM, FR-8 clips, FR-9 encode) register themselves via `register_stage`
-    as their cards land, inside the `video_built` boundary the TTS stage owns.
-    The result is sorted by completion-checkpoint order so `pending_stages` is
-    correct.
+    The TTS (FR-6), BGM (FR-7), clips (FR-8) and post stages ship now; the
+    remaining media sub-steps (FR-9 encode) register themselves via
+    `register_stage` as their cards land, inside the `video_built` boundary
+    the TTS stage owns. The result is sorted by completion-checkpoint order so
+    `pending_stages` is correct (stable sort keeps tts -> bgm -> clips at the
+    shared boundary).
     """
-    stages: list[Stage] = [make_tts_stage(cfg), make_post_stage(cfg), *get_registered_stages()]
+    # Lazy imports: supervisor/bgm_pexels.py and supervisor/clip_rank.py import
+    # Stage from this module, so a top-level import here would be circular.
+    from supervisor import bgm_pexels, clip_rank  # noqa: PLC0415 - FR-7/FR-8 stages
+
+    stages: list[Stage] = [
+        make_tts_stage(cfg),
+        bgm_pexels.make_bgm_stage(cfg),
+        clip_rank.make_clips_stage(cfg),
+        make_post_stage(cfg),
+        *get_registered_stages(),
+    ]
     stages.sort(key=lambda s: checkpoint_index(s.checkpoint))
     return stages
 

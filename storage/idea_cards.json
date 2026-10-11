@@ -299,9 +299,9 @@
     "example": "The woman was open to the narrator's unconventional 'hypnosis' pretext and followed him to her hotel room because she did not feel threatened.",
     "lesson": "Establish a baseline of trust and safety before introducing novel or risky concepts in communication.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-06",
+    "run_id": "full-5870b3de"
   },
   {
     "id": "912861e2-2976-1fde-cb72-788cd0b66118",

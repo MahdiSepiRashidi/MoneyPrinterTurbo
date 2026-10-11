@@ -791,6 +791,26 @@ buffer_media_host = "cloudinary"
 retry_backoff_seconds = "30,120,600"
 
 # -----------------------------------------------------------------------------
+# FR-7: daily Pexels Audio BGM (no AI, deterministic fetch - spec section 6).
+# The day's mood is this list indexed by Tehran day-of-week; the first Pexels
+# audio search hit (query=mood, per_page=10) not used the previous day is
+# downloaded to storage/bgm/ and mixed under the narration at bgm_volume.
+# The used track id is logged in storage/music_usage.json and never reused the
+# next day. When Pexels is unavailable the built-in resource/songs/ pool
+# serves instead (also logged, so the no-reuse guarantee holds across
+# outages). The Pexels key is [app] pexels_api_keys (same key as Pexels
+# video); [proxy] is honored.
+# -----------------------------------------------------------------------------
+# bgm_moods = ["calm", "motivational", "reflective", "hopeful"]
+# bgm_volume = 0.2
+
+# FR-8: stock-footage source for the daily clip search (MPT provider id:
+# "pexels", "pixabay", or "coverr" — the matching [app] <source>_api_keys must
+# be set). Pexels has paused new API key issuance; pixabay is the free
+# alternative. Config-only switch, no code change.
+# clip_source = "pexels"
+
+# -----------------------------------------------------------------------------
 # Telegram operator surface (FR-2 / FR-15). The bot is the sole operator UI:
 # the 08:00 candidate-card shortlist, script approval, and manual-post
 # confirmation all flow through it. Create a bot with @BotFather; set both
