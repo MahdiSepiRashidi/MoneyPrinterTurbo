@@ -36,7 +36,7 @@ def main() -> int:
     from app.services import voice as mpt_voice
     from app.utils import utils
 
-    from supervisor import flow, scriptgen, approval
+    from supervisor import flow, scriptgen
     from supervisor.config import load_supervisor_config
     from supervisor.daily import choose_hook_type
     from supervisor.store import DailyRun, DailyRunStore, HookRotationStore, IdeaCard, IdeaCardStore
@@ -84,10 +84,14 @@ def main() -> int:
     print("caption:", result.caption[:120])
     print("hashtags:", result.hashtags)
 
-    # --- step 3: apply + approve (FR-5) ----------------------------------------------
+    # --- step 3: apply + open the FR-5 gate (live demo) -----------------------------
+    # FR-005 makes the gate auto: a passing script auto-advances the checkpoint.
+    # This harness bypasses that (it only wants to exercise the FR-6 TTS stage),
+    # so it opens the gate directly.
     scriptgen.apply_to_run(run, result, card, store=store, send_fn=lambda t: None, hook_store=hook_store)
-    approval.approve(run, store=store, send_fn=lambda t: None)
-    print(f"checkpoint after approve: {run.checkpoint}")
+    run.checkpoint = "script_approved"
+    store.upsert_run(run)
+    print(f"checkpoint after FR-5 gate: {run.checkpoint}")
     assert run.checkpoint == "script_approved", f"expected script_approved, got {run.checkpoint}"
 
     # --- step 4: FR-6 TTS stage (real generate_audio seam) ---------------------------
@@ -104,8 +108,9 @@ def main() -> int:
             # operator (this harness) re-approves and continues.
             print(f"  held: {exc}")
             run = store.get_run(run.run_id)
-            print(f"  regenerated script ({len((run.script_farsi or '').split())} words); re-approving ...")
-            approval.approve(run, store=store, send_fn=lambda t: None)
+            print(f"  regenerated script ({len((run.script_farsi or '').split())} words); re-opening FR-5 gate ...")
+            run.checkpoint = "script_approved"
+            store.upsert_run(run)
             run = store.get_run(run.run_id)
             if run.checkpoint != "script_approved":
                 print("FAIL: run not re-approved")

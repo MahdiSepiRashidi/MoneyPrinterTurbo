@@ -14,7 +14,7 @@ import os
 import sys
 import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from datetime import date, timedelta
 from pathlib import Path
 from typing import Optional, Union
@@ -160,6 +160,18 @@ class DailyRun:
     hashtags: list[str] = field(default_factory=list)
     post_status: str = "not_scheduled"
     scheduled_time_tehran: Optional[str] = None
+    # FR-11: the Buffer post id returned by create_post; the find_post->sent
+    # confirmation loop polls on this until status "sent".
+    buffer_post_id: Optional[str] = None
+    # FR-005 auto-validate gate state:
+    #   validation_failed=True + validation_flags = the failing script's reasons
+    #   (delivered to the operator with retry/miss-day options).
+    #   operator_retry_count = how many operator `retry` re-validations ran.
+    #   auto_retry_done=True once the FR-5 deadline auto-retry fired (idempotency).
+    validation_failed: bool = False
+    validation_flags: list[str] = field(default_factory=list)
+    operator_retry_count: int = 0
+    auto_retry_done: bool = False
     checkpoint: str = "cards_picked"
     retry_count: int = 0
     rewrite_count: int = 0
@@ -172,7 +184,8 @@ class DailyRun:
 
     @classmethod
     def from_dict(cls, data: dict) -> "DailyRun":
-        return cls(**data)
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 class JsonStore:

@@ -285,6 +285,11 @@ def run_pipeline(
         run.retry_count += 1
         store.upsert_run(run)
         logger.error("flow: stage '{}' final failure: {}", stage.name, last_error)
+        # A manual-fallback (FR-12) hold is deliberate and non-terminal: the operator
+        # has the video and will confirm via `ack-post`. Do NOT also fire the
+        # day-missed alert for it.
+        if isinstance(last_error, PostManualFallbackPending):
+            break
         if is_past_post_time(run, cfg, now_fn()):
             if alert_fn is not None:
                 alert_fn(run, last_error)
@@ -530,7 +535,7 @@ def _classify_tts_failure(exc: Exception) -> str:
 
 def _recent_hook_rows(hook_store: Optional[HookRotationStore], today: str) -> list[str]:
     """The last-7 ``hook_type | opening_line`` rows before ``today`` for the
-    FR-4 prompt (mirrors ``approval._recent_hooks``)."""
+    FR-4 prompt (mirrors ``daily._recent_hooks``)."""
     if hook_store is None:
         return []
     rows = [r for r in hook_store.load() if str(r.get("date_tehran", "")) < today]
@@ -548,21 +553,22 @@ def _regen_script_and_reenter_gate(
     last_duration: int,
 ) -> None:
     """FR-6 escalation: regenerate the script at a closer word-count target
-    (FR-4), re-enter the FR-5 approval gate, and fail the stage so FR-13
-    records the outcome (day-missed alert only once post time has passed).
+    (FR-4) and re-enter the FR-005 auto-validate gate, failing the stage so
+    FR-13 records the outcome (day-missed alert only once post time has
+    passed).
 
-    The new script must be re-approved by the operator: ``checkpoint`` returns
-    to ``cards_picked`` and the stage then raises ``TTSApprovalHeld``. When the
-    day's rewrite budget (FR-5) is exhausted, or the picked card is missing,
-    there is nothing to regenerate: a plain error is raised instead so FR-13
-    escalates straight to the day-missed path.
+    The new script is auto-validated by the FR-5 script stage: ``checkpoint``
+    returns to ``cards_picked`` so the script stage re-runs on the next attempt
+    and auto-advances the gate on a passing script. When the day's rewrite
+    budget is exhausted, or the picked card is missing, there is nothing to
+    regenerate: a plain error is raised instead so FR-13 escalates straight to
+    the day-missed path.
     """
     from supervisor import scriptgen
     from supervisor.daily import choose_hook_type  # noqa: PLC0415
 
-    card = None
-    if run.picked_card_id and idea_store is not None:
-        card = idea_store.get_card(run.picked_card_id)
+    active_idea = idea_store or IdeaCardStore()
+    card = active_idea.get_card(run.picked_card_id) if run.picked_card_id else None
     if card is None:
         raise RuntimeError(
             f"run {run.run_id}: TTS duration {last_duration}s outside "
@@ -587,8 +593,10 @@ def _regen_script_and_reenter_gate(
         llm_fn=llm_fn,
         target_words=target,
     )
+    # send_fn=None: the escalation owns a single operator note (below); apply_to_run
+    # stays silent so a regenerated needs_review script is not announced twice.
     scriptgen.apply_to_run(
-        run, result, card, store=store, send_fn=send_fn, hook_store=hook_store
+        run, result, card, store=store, send_fn=None, hook_store=hook_store
     )
 
     run.rewrite_count += 1
@@ -597,13 +605,13 @@ def _regen_script_and_reenter_gate(
     store.upsert_run(run)
     logger.info(
         "FR-6: run {} TTS {}s out of range; script regenerated (~{} words) and "
-        "the approval gate was re-entered",
+        "the FR-5 auto-validate gate was re-entered",
         run.run_id, last_duration, target,
     )
     if send_fn is not None:
         send_fn(
-            "امروز مدت روایت از محدوده خارج بود؛ اسکریپت دوباره‌نویسی شد. "
-            "لطفاً approve یا reject بفرست."
+            "امروز مدت روایت از محدوده خارج بود؛ اسکریپت دوباره‌سازی شد و "
+            "اعتبارسنجی خودکار دوباره اجرا می‌شود."
         )
     raise TTSApprovalHeld(
         f"run {run.run_id}: TTS duration {last_duration}s outside "
@@ -645,7 +653,7 @@ def make_tts_stage(
     gen_audio = generate_audio_fn or _default_generate_audio
 
     def run_stage(run: DailyRun) -> None:
-        from supervisor.approval import MAX_REWRITES  # noqa: PLC0415 - approval imports flow
+        from supervisor.approval import MAX_RETRIES  # noqa: PLC0415 - FR-5 retry cap
 
         if checkpoint_index(run.checkpoint) < APPROVAL_INDEX:
             raise TTSApprovalHeld(
@@ -761,11 +769,124 @@ def make_tts_stage(
             hook_store,
             llm_fn,
             send_fn,
-            MAX_REWRITES,
+            MAX_RETRIES,
             last_duration=audio_duration,
         )
 
     return Stage(name="tts", checkpoint="video_built", run=run_stage)
+
+
+# ---------------------------------------------------------------------------
+# FR-005 script stage: generate + auto-validate the Farsi script (no approval)
+# ---------------------------------------------------------------------------
+
+def _script_stage_failure(run: DailyRun) -> str:
+    """The operator-facing reason text for a failed validation (FR-005)."""
+    flags = run.validation_flags or []
+    return "; ".join(flags) if flags else "script failed TTS-ready validation"
+
+
+def make_script_stage(
+    cfg,
+    *,
+    store: Optional[DailyRunStore] = None,
+    idea_store: Optional[IdeaCardStore] = None,
+    hook_store: Optional[HookRotationStore] = None,
+    llm_fn=None,
+    send_fn: Optional[Callable[[str], dict]] = None,
+) -> Stage:
+    """FR-005: generate the Farsi script from the picked card and auto-validate.
+
+    - Passes (``farsi_norm.validate`` empty + word band + caption/hashtag
+      contract): advances the checkpoint to ``script_approved`` so the media
+      pipeline proceeds **without operator input** (US3/AC2), and sends the
+      informational script preview (contract telegram-bot "Script preview").
+    - Fails: records ``validation_failed`` + ``validation_flags`` on the run and
+      notifies the operator with the specific reason + ``retry`` / ``miss-day``
+      options (US3/AC3). The operator's choice is handled by ``supervisor/approval.py``
+      (``retry`` / ``miss-day``), not by this stage. A failing script never
+      advances the checkpoint, so the TTS stage stays held behind the gate.
+    - Idempotent: a run already at/past ``script_approved`` is a no-op, and an
+      already-validated script (no pending failure) is not re-generated.
+    """
+    active_store = store or DailyRunStore()
+
+    def run_stage(run: DailyRun) -> None:
+        # Resume safety: once validated/approved the stage is a no-op.
+        if checkpoint_index(run.checkpoint) >= APPROVAL_INDEX:
+            if not run.validation_failed:
+                logger.info("FR-5: run {} already validated; script stage no-op", run.run_id)
+                return
+        from supervisor import scriptgen  # noqa: PLC0415 - lazy (import cycle)
+        from supervisor.daily import choose_hook_type  # noqa: PLC0415
+
+        card = None
+        active_idea = idea_store or IdeaCardStore()
+        if run.picked_card_id:
+            card = active_idea.get_card(run.picked_card_id)
+        if card is None:
+            raise RuntimeError(f"run {run.run_id}: no picked card to script (FR-4/FR-5)")
+
+        # A pending validation failure: this stage re-runs only when the operator
+        # chose `retry` (approval.py clears validation_failed + bumps the count).
+        if run.validation_failed:
+            raise RuntimeError(
+                f"run {run.run_id}: script validation failed ({_script_stage_failure(run)}); "
+                "awaiting operator retry/miss-day (FR-5)"
+            )
+
+        hook_store_ = hook_store or HookRotationStore()
+        hook_type = run.hook_type or choose_hook_type(run.date_tehran, hook_store=hook_store_)
+        recent = _recent_hook_rows(hook_store_, run.date_tehran)
+        result = scriptgen.generate_script(card, hook_type, recent, llm_fn=llm_fn)
+
+        # Route the outcome onto the run (stores script/caption/hashtags/hook).
+        # send_fn=None: the stage owns the operator notification (one preview on
+        # pass, one retry/miss-day note on fail); apply_to_run stays silent so the
+        # operator is not told twice about a single validation outcome.
+        scriptgen.apply_to_run(
+            run, result, card, store=active_store, send_fn=None, hook_store=hook_store_
+        )
+
+        if result.approved:
+            # US3/AC2: validation passed -> proceed automatically (no operator input).
+            run.validation_failed = False
+            run.validation_flags = []
+            run.script_status = "approved"
+            run.checkpoint = APPROVAL_CHECKPOINT
+            active_store.upsert_run(run)
+            if send_fn is not None:
+                send_fn(
+                    "✅ اسکریپت امروز معتبر شد و ساخت ریل خودکار آغاز می‌شود.\n"
+                    f"کارت: {card.claim}\nمتن:\n{result.script_farsi}"
+                )
+            logger.info("FR-5: run {} script auto-validated; media pipeline released", run.run_id)
+            return
+
+        # US3/AC3: validation failed -> notify with the specific reason + options.
+        # The stage RAISES so the FR-13 wrapper records a stage failure (the
+        # checkpoint is NOT advanced to ``script_approved``); the operator's
+        # ``retry``/``miss-day`` (approval.py) re-enters the gate.
+        run.validation_failed = True
+        run.validation_flags = list(result.flags)
+        active_store.upsert_run(run)
+        logger.warning(
+            "FR-5: run {} script validation failed: {}", run.run_id, result.flags
+        )
+        if send_fn is not None:
+            send_fn(
+                f"⚠️ اسکریپت امروز از اعتبارسنجی رد شد.\n"
+                f"دلیل: {_script_stage_failure(run)}\n"
+                "دو گزینه:\n"
+                "retry — دوباره تولید و اعتبارسنجی\n"
+                "miss-day — امروز ریل ساخته/منتشر نمی‌شود"
+            )
+        raise RuntimeError(
+            f"run {run.run_id}: script validation failed "
+            f"({_script_stage_failure(run)}); awaiting operator retry/miss-day (FR-5)"
+        )
+
+    return Stage(name="script", checkpoint=APPROVAL_CHECKPOINT, run=run_stage)
 
 
 # ---------------------------------------------------------------------------
@@ -788,7 +909,12 @@ def _load_proxies() -> Optional[dict]:
 
 
 def _resolve_media_url(run: DailyRun, cfg) -> str:
-    """Return a public, fetchable MP4 URL for the reel (R-9 seam -> media_host)."""
+    """Return a public, fetchable MP4 URL for the reel (R-9 seam -> media_host).
+
+    Delegates to ``supervisor.media_host.host_video``; falls back to a
+    pre-recorded public URL on ``run.video_file`` when the media host is not
+    available. Raises when neither works (FR-11 requires a public URL Buffer
+    can fetch — see contracts/buffer-reel-post.md)."""
     if not run.video_file:
         raise RuntimeError("no built video for run (video_built checkpoint not reached)")
     try:
@@ -798,22 +924,101 @@ def _resolve_media_url(run: DailyRun, cfg) -> str:
             return url
     except Exception:  # noqa: BLE001 - media_host not built yet
         logger.debug("flow: media_host unavailable; using recorded public URL if any")
-    if run.video_file.startswith(("http://", "https://")):
+    if str(run.video_file).startswith(("http://", "https://")):
         return run.video_file
     raise RuntimeError("media host (R-9) unavailable and video_file is not a public URL")
 
 
-def make_post_stage(cfg) -> Stage:
-    """The retryable post attempt: host the media, create the Buffer post (shareNow)."""
+# Polling cadence for the FR-11 find_post -> sent confirmation loop (seconds).
+# Configurable so tests can use a no-sleep cadence without waiting on real I/O.
+DEFAULT_POST_POLL_INTERVAL_SECONDS = 15
+DEFAULT_POST_SENT_DEADLINE_SECONDS = 3600  # 1h window before the post is considered failed
+
+
+class PostManualFallbackPending(RuntimeError):
+    """The FR-12 manual fallback fired: the Buffer post errored and the video +
+    caption were handed to the operator for manual posting.
+
+    Raised from the post stage so the FR-13 retry wrapper does NOT advance the
+    run to the terminal ``posted`` checkpoint — a manual-fallback run stays at
+    ``posting`` (non-terminal) with ``post_status: manual`` until the operator
+    confirms with ``ack-post``. FR-13 retries that re-enter the stage see the
+    ``post_status == "manual"`` guard and re-raise without re-sending."""
+
+
+def make_post_stage(
+    cfg,
+    *,
+    poll_interval: int = DEFAULT_POST_POLL_INTERVAL_SECONDS,
+    sent_deadline: int = DEFAULT_POST_SENT_DEADLINE_SECONDS,
+    buffer_client=None,
+    post_poll_fn: Optional[Callable[["DailyRun"], str]] = None,
+    notify_manual_fn: Optional[Callable[["DailyRun"], None]] = None,
+    idea_store: Optional["IdeaCardStore"] = None,
+    store: Optional[DailyRunStore] = None,
+) -> Stage:
+    """FR-11/FR-12 post stage: host media, create the Buffer post, and wait for
+    the post to actually reach ``sent`` status before marking the run terminal.
+
+    Behavior:
+    1. Resolve a public media URL (R-9 ``media_host``).
+    2. ``create_post`` via Buffer; record ``buffer_post_id`` + ``post_status
+       "scheduled"`` + ``scheduled_time_tehran``.
+    3. Poll ``find_post`` until ``status == "sent"`` (US4/AC5): set
+       ``post_status "posted"``, mark the picked card ``used``, advance the
+       checkpoint to ``posted``.
+    4. On ``status == "error"`` or a GraphQL error: set ``post_status
+       "failed"``, notify the operator via the manual-fallback seam, and record
+       ``post_status "manual"`` (FR-12) so the operator can confirm with
+       ``ack-post``. The FR-13 retry wrapper re-enters the stage on transient
+       Buffer failures; the manual fallback is the terminal path when retries
+       exhaust.
+    """
+
+    def _confirm_sent(run: DailyRun, client) -> Optional[str]:
+        """Poll find_post until 'sent'. Returns the observed status, or None
+        if the post id could not be located within the deadline."""
+        post_id = run.buffer_post_id
+        if post_poll_fn is not None:
+            return post_poll_fn(run)
+        from supervisor import buffer  # noqa: PLC0415
+
+        deadline = time.time() + sent_deadline
+        while True:
+            node = client.find_post(
+                post_id,
+                organization_id=cfg.buffer_organization_id or None,
+                channel_ids=[cfg.buffer_channel_id] if cfg.buffer_channel_id else None,
+            )
+            if node is None:
+                if time.time() >= deadline:
+                    return None
+                time.sleep(poll_interval)
+                continue
+            status = str(node.get("status", "")).lower()
+            if status in ("sent", "error"):
+                return status
+            # 'scheduled' / 'queued' / 'new' -> keep polling
+            if time.time() >= deadline:
+                return status or None
+            time.sleep(poll_interval)
 
     def run(run: DailyRun) -> None:
         from supervisor import buffer  # noqa: PLC0415 - keep Buffer optional at import
+        from supervisor.store import IdeaCardStore  # noqa: PLC0415
 
-        # Validate inputs before any network call so a missing video fails fast
-        # with a clear error instead of a Buffer 401/auth round-trip.
+        active_idea = idea_store or IdeaCardStore()
+        active_store = store or DailyRunStore()
+
+        # FR-12 guard: a run already in the manual-fallback state is handed to the
+        # operator for ``ack-post``; FR-13 retries must not re-send the video.
+        if run.post_status == "manual":
+            raise PostManualFallbackPending(
+                f"run {run.run_id}: manual fallback already pending; awaiting ack-post (FR-12)"
+            )
+
         media_url = _resolve_media_url(run, cfg)
-
-        client = buffer.BufferClient(
+        client = buffer_client or buffer.BufferClient(
             api_key=cfg.buffer_api_key,
             base_url=cfg.buffer_base_url,
             organization_id=cfg.buffer_organization_id or None,
@@ -826,32 +1031,91 @@ def make_post_stage(cfg) -> Stage:
         if channel is None:
             raise RuntimeError("no Buffer instagram channel connected")
 
-        caption = (run.caption or "").strip()
-        hashtags = " ".join(h if h.startswith("#") else f"#{h}" for h in (run.hashtags or []))
-        text = f"{caption}\n{hashtags}".strip()
+        # Only create the Buffer post if we haven't already (``buffer_post_id`` is
+        # persisted after the first create, so a restart/FR-13 re-entry resumes the
+        # poll instead of posting the reel a second time).
+        if not run.buffer_post_id:
+            caption = (run.caption or "").strip()
+            hashtags = " ".join(h if h.startswith("#") else f"#{h}" for h in (run.hashtags or []))
+            text = f"{caption}\n{hashtags}".strip()
 
-        result = client.create_post(
-            str(channel["id"]),
-            text,
-            video_url=media_url,
-            reel_type=cfg.buffer_reel_type,
-            save_to_draft=False,
-            publish_now=True,
-            is_ai_generated=True,
-        )
-        post = result.get("post") if isinstance(result, dict) else None
-        if not post:
-            raise buffer.BufferError(f"Buffer post rejected: {result}")
+            result = client.create_post(
+                str(channel["id"]),
+                text,
+                video_url=media_url,
+                reel_type=cfg.buffer_reel_type,
+                save_to_draft=False,
+                publish_now=True,
+                is_ai_generated=True,
+            )
+            post = result.get("post") if isinstance(result, dict) else None
+            if not post:
+                raise buffer.BufferError(f"Buffer post rejected: {result}")
 
-        # Mark the post scheduled; the find_post->sent confirmation loop is FR-11's.
-        run.post_status = "scheduled"
-        run.scheduled_time_tehran = now_tehran().isoformat()
-        if run.picked_card_id:
-            from supervisor.store import IdeaCardStore  # noqa: PLC0415
+            # FR-11: record the post id + schedule time and PERSIST before polling,
+            # so a crash mid-poll leaves a resumable, non-duplicating state.
+            run.buffer_post_id = str(post.get("id"))
+            run.post_status = "scheduled"
+            run.scheduled_time_tehran = now_tehran().isoformat()
+            active_store.upsert_run(run)
 
-            IdeaCardStore().mark_used(run.picked_card_id)
+        status = _confirm_sent(run, client)
+
+        if status == "sent":
+            # US4/AC5: post actually reached sent -> mark card used + terminal.
+            run.post_status = "posted"
+            if run.picked_card_id:
+                active_idea.mark_used(run.picked_card_id)
+            # Candidate-set lifecycle (spec): the 4 unpicked candidates are
+            # released back to `unused` so they may be suggested on a future day.
+            unpicked = [c for c in run.candidate_card_ids if c != run.picked_card_id]
+            if unpicked:
+                active_idea.release_to_unused(unpicked)
+            run.last_error = None
+            logger.info("FR-11: run {} post {} reached sent", run.run_id, run.buffer_post_id)
+            return
+
+        # US4/AC6: 'error' (or post not found within the deadline) -> manual fallback.
+        # Hand the video + caption to the operator, record post_status: manual, and
+        # RAISE so the FR-13 wrapper keeps the run at the non-terminal 'posting'
+        # checkpoint (a manual-fallback run is not "posted" until ack-post confirms).
+        run.post_status = "manual"
+        reason = f"Buffer post {run.buffer_post_id} did not reach sent (status={status!r})"
+        run.last_error = reason
+        logger.error("FR-12: run {} -> manual fallback ({})", run.run_id, reason)
+        if notify_manual_fn is not None:
+            notify_manual_fn(run)
+        else:
+            _default_manual_fallback(run, cfg, reason)
+        raise PostManualFallbackPending(reason)
 
     return Stage(name="post", checkpoint=TERMINAL_CHECKPOINT, run=run, entry_checkpoint="posting")
+
+
+def _default_manual_fallback(run: DailyRun, cfg, reason: str) -> None:
+    """Send the video file + caption to the operator over Telegram (FR-12).
+
+    The operator then confirms the manual post with the ``ack-post`` command
+    (FR-15), which marks the picked card ``used`` and the run terminal. Until
+    that confirmation the run stays ``post_status: manual`` so it can be
+    resumed without re-posting.
+    """
+    from supervisor.telegram_client import send_message, send_video  # noqa: PLC0415
+
+    caption = (run.caption or "").strip()
+    hashtags = " ".join(h if h.startswith("#") else f"#{h}" for h in (run.hashtags or []))
+    note = (
+        f"⚠️ انتشار خودکار ریل امروز ناموفق بود: {reason}\n"
+        "لطفاً ریل را به‌صورت دستی منتشر کن، سپس با دستور ack-post تأیید کن."
+    )
+    if run.video_file:
+        try:
+            send_video(run.video_file, caption=f"{caption}\n{hashtags}".strip() + "\n" + note)
+            logger.info("FR-12: run {} video + caption sent to operator", run.run_id)
+            return
+        except Exception as exc:  # noqa: BLE001 - video send failed, fall back to text
+            logger.warning("FR-12: run {} video send failed ({}); sending text only", run.run_id, exc)
+    send_message(note)
 
 
 def build_drivable_stages(cfg) -> list[Stage]:
@@ -869,6 +1133,7 @@ def build_drivable_stages(cfg) -> list[Stage]:
     from supervisor import bgm_pexels, clip_rank  # noqa: PLC0415 - FR-7/FR-8 stages
 
     stages: list[Stage] = [
+        make_script_stage(cfg),
         make_tts_stage(cfg),
         bgm_pexels.make_bgm_stage(cfg),
         clip_rank.make_clips_stage(cfg),
@@ -907,6 +1172,7 @@ __all__ = [
     "resume_run",
     "build_tts_params",
     "make_tts_stage",
+    "make_script_stage",
     "make_post_stage",
     "build_drivable_stages",
     "now_tehran",

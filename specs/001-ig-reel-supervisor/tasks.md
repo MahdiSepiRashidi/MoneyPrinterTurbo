@@ -262,3 +262,47 @@ With multiple developers:
 - TTS fallback is Gemini-only (no Edge-TTS); error classification per FR-006 clarification
 - Constitution Principle I: run only `test/supervisor/*` tests, never the full MPT suite
 - Constitution Principle IV: run `graphify update .` after code changes
+
+---
+
+## Phase 8: Convergence
+
+**Purpose**: Close the gap between the spec/plan and the current code. The green
+`test/supervisor/` suite (264 tests) encodes the superseded approve/rewrite/reject +
+`review` design; it is not evidence that FR-005's auto-validate + retry/miss-day design
+is met. Each task below traces to a Convergence finding (F-number in parentheses).
+
+- [X] T055 **CRITICAL** Rebuild `supervisor/approval.py` to the FR-005 auto-validate + `retry`/`miss-day` design, removing the operator `approve`/`review` gate; wire `scriptgen.apply_to_run` so a validation pass (`farsi_norm.validate()` empty) auto-advances the checkpoint and triggers the media pipeline with no operator input (contradicts, F1)
+- [X] T056 Implement FR-005 validation-failure handling: on a failing script, notify the operator via Telegram with the specific failure reason and offer `retry` (regenerate + re-validate) and `miss-day` (skip the reel, record day-missed alert, release all 5 candidates to `unused`); on no reply by the deadline, auto-retry generation once and if it fails, miss the day (missing, F2)
+- [X] T057 Implement FR-011 `find_post`→`sent` confirmation loop in `supervisor/flow.py::make_post_stage`: poll `BufferClient.find_post` until `status:"sent"` before setting `post_status:"posted"` and marking the picked card `used`; on `status:"error"` set `post_status:"failed"` + Telegram alert — do NOT mark the card `used` on `create_post` success (missing, F5)
+- [X] T058 Implement FR-012 manual fallback in `supervisor/flow.py`: after the 3 failed Buffer attempts, send the video file + caption to the operator via Telegram, record `post_status:"manual"`, and add the `ack-post` command that marks the picked card `used` (missing, F6)
+- [X] T059 Implement `supervisor/media_host.py` (R-9): `host_video(path, cfg) -> public_url` using Cloudinary (default, `[supervisor] buffer_media_host = "cloudinary"`) or Cloudflare R2; URL must be non-expiring and bot-unblocked, and wire it as the real source for `flow._resolve_media_url` (missing, F4)
+- [X] T060 Add `test/supervisor/test_daily_flow.py`: fully-mocked end-to-end pipeline test (ingest → pick → script+validate → TTS with fallback → BGM → clips → encode → Buffer → card `used`/`unused` transitions); re-mark T053 with passing evidence (missing, F3)
+- [X] T061 Make FR-014 `resume <run_id>` continue any non-terminal run across all stages including the script/validation stage (currently only the registered media stages are re-driven), so a run stuck at `cards_picked`/`script` is resumable end-to-end (partial, F7)
+- [X] T062 Review/justify or relocate the four ad-hoc live-run scripts `supervisor/fr6_check.py`, `supervisor/fr6_fallback_check.py`, `supervisor/fr6_full.py`, `supervisor/fr8_full.py`, `supervisor/fr8_retry.py` (not in the plan module list); keep `r10_check`/`buffer_poc`/`bgm_poc` (justified by quickstart §7–§8 + POC contract) (unrequested, F8)
+- [X] T063 Satisfy FR-016 Docker packaging: add a supervisor entrypoint (`python -m supervisor serve`) to the image (or a dedicated image) with `TZ=Asia/Tehran` and on-start resume of non-terminal runs — the current Dockerfile only runs the Streamlit webui (partial, F9)
+- [X] T064 Document the missing `[supervisor]` keys in `config.example.toml`: `enabled`, `candidates_count`, `candidates_llm_ranking`, `pick_deadline_weekday/friday`, `post_time_weekday/friday`, `clip_source`, `clip_max_downloads`, `bgm_moods`, `bgm_volume` (partial, F10)
+- [X] T065 Run `graphify update .` and the scoped `test/supervisor/` files covering T055-T060, and note Trello card precedence for the FR-5/FR-15 approval-flow discrepancy per Constitution Principle II (Constitution IV)
+
+**Completed 2026-10-15 (implementation):** Phase 8 landed against the spec/plan's
+FR-005 auto-validate design. `supervisor/approval.py` now exposes `retry` /
+`miss_day` / `ack_post` (the `approve`/`rewrite`/`reject` + `review` commands are
+removed); `flow.make_script_stage` auto-advances the gate on a passing script and
+re-enters it on failure; `flow.make_post_stage` runs the FR-011 `find_post`→`sent`
+loop and the FR-012 manual fallback (raising `PostManualFallbackPending` so a manual
+run stays non-terminal until `ack-post`); `media_host.py` provides the R-9 public URL
+seam; `__main__.py` ships the `retry`/`miss-day`/`ack-post` CLI + on-start resume;
+`daily.py` adds the FR-005 deadline auto-retry job; `Dockerfile.supervisor` is the
+FR-016 supervisor image (`TZ=Asia/Tehran`); `config.example.toml` documents the
+remaining `[supervisor]` keys. `test/supervisor/test_daily_flow.py` (T053 E2E) added;
+`test_flow.py` / `test_flow_us3.py` / `test_flow_us4.py` / `test_scriptgen.py` /
+`test_bgm_pexels.py` updated to the new design. Scoped suite: 278 passed.
+
+**Trello discrepancy (Constitution II):** the Trello card **FR-5 "Script approval gate"**
+(and FR-4 / FR-15 / FR-6 sub-steps) still describe the old `approve`/`rewrite`/`reject` +
+`review <text>` flow. The spec's 2026-10-11 clarifications + `plan.md` supersede that with
+auto-validate + `retry`/`miss-day` (no operator approval step). This implementation follows
+the spec/plan (the most recent intent). Per the card-precedence rule the **FR-5 card must be
+reconciled** (update its "Done when" to the retry/miss-day behavior and remove `review <text>`
+from FR-15); until reconciled, the discrepancy is recorded here and the card remains the
+open governance item.

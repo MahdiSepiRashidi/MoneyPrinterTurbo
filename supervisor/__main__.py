@@ -5,9 +5,9 @@ Commands:
 - ingest-books <file>: Ingest book text into idea cards (FR-1)
 - pick-send: FR-2 manual bridge — pick 5 unused cards, send the numbered shortlist to Telegram, print the run_id
 - lock-pick <run_id> <1-5>: FR-2 manual bridge — lock the operator's 1-5 choice on the day's run
-- approve <run_id>: FR-5 manual bridge — pass the script gate so media stages may start
-- rewrite <run_id>: FR-5 manual bridge — re-generate the script once, re-enter the gate
-- reject <run_id>: FR-5 manual bridge — reject the reel, release the cards, flag day-missed
+- retry <run_id>: FR-5 manual bridge — re-generate + re-validate the script
+- miss-day <run_id>: FR-5 manual bridge — skip today's reel, release the cards, flag day-missed
+- ack-post <run_id>: FR-12 manual bridge — confirm a manual (Telegram) post was done
 - resume <run_id>: Resume a non-terminal DailyRun from checkpoint (FR-13)
 """
 
@@ -19,13 +19,14 @@ from supervisor.daily import (
     lock_pick,
     register_deadline_job,
     register_pick_job,
+    register_script_deadline_job,
     run_pick_job,
 )
 from supervisor.config import load_supervisor_config
 
 
 def cmd_serve(args: argparse.Namespace) -> int:
-    """Start the supervisor: scheduler + Telegram bot."""
+    """Start the supervisor: scheduler + Telegram bot + on-start resume (FR-16)."""
     cfg = load_supervisor_config()
     if not cfg.enabled:
         print("Supervisor is disabled (supervisor.enabled=false)")
@@ -33,7 +34,7 @@ def cmd_serve(args: argparse.Namespace) -> int:
     if not cfg.telegram_bot_token or not cfg.telegram_chat_id:
         print("Telegram bot token and chat_id are required")
         return 1
-    
+
     print("Starting supervisor...")
     print(f"  TTS voice: {cfg.tts_voice}")
     print(f"  Candidates LLM ranking: {cfg.candidates_llm_ranking}")
@@ -48,10 +49,14 @@ def cmd_serve(args: argparse.Namespace) -> int:
     scheduler = Scheduler(tick_interval=cfg.poll_interval_seconds)
     register_pick_job(scheduler)
     register_deadline_job(scheduler)
+    register_script_deadline_job(scheduler)
     scheduler.start()
     print("Scheduler started; 08:00 Tehran pick job + deadline job registered (FR-2/FR-3).")
 
-    # FR-15: full long-poll command bot (approve/rewrite/reject/ack-post/...).
+    # NFR-8 / FR-16: on-start resume of any non-terminal DailyRun.
+    _resume_non_terminal_runs(cfg)
+
+    # FR-15: full long-poll command bot (retry/miss-day/ack-post/resume/...).
     # from supervisor.telegram_bot import start_bot
     # start_bot()
 
@@ -64,6 +69,32 @@ def cmd_serve(args: argparse.Namespace) -> int:
     except KeyboardInterrupt:
         scheduler.stop()
         return 0
+
+
+def _resume_non_terminal_runs(cfg) -> None:
+    """On-start (NFR-8/FR-16): resume today's non-terminal DailyRun.
+
+    Scoped to the **current Tehran date** so a restart never replays the whole
+    media/LLM/Buffer pipeline for multi-day-old runs (which would re-spend quota
+    and re-post stale reels). A day's run that is stuck is resumed; older days
+    are left alone and surface via their own day-missed alerts.
+    """
+    from supervisor.store import DailyRunStore
+    from supervisor.flow import TERMINAL_CHECKPOINT, now_tehran, resume_run
+
+    today = now_tehran().date().isoformat()
+    store = DailyRunStore()
+    for run in store.all():
+        if run.checkpoint == TERMINAL_CHECKPOINT:
+            continue
+        if run.date_tehran != today:
+            continue  # not today's run: do not replay a stale day on startup
+        print(f"Resuming non-terminal run: {run.run_id} (checkpoint={run.checkpoint})")
+        try:
+            result = resume_run(run.run_id, cfg=cfg, store=store)
+            print(f"  -> checkpoint={result.checkpoint} post_status={result.post_status}")
+        except Exception as exc:  # noqa: BLE001 - one bad run must not block startup
+            print(f"  resume {run.run_id} stopped: {exc}")
 
 
 def cmd_ingest_books(args: argparse.Namespace) -> int:
@@ -133,8 +164,8 @@ def cmd_lock_pick(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_approve(args: argparse.Namespace) -> int:
-    """FR-5 manual bridge: pass the script gate so media stages may start."""
+def cmd_retry(args: argparse.Namespace) -> int:
+    """FR-5 manual bridge: re-generate + re-validate the script, re-enter the gate."""
     from supervisor import approval
     from supervisor.store import DailyRunStore, IdeaCardStore
 
@@ -143,13 +174,14 @@ def cmd_approve(args: argparse.Namespace) -> int:
     except KeyError as exc:
         print(str(exc))
         return 1
-    approval.approve(run, store=DailyRunStore(), idea_store=IdeaCardStore())
-    print(f"approved: {run.run_id} -> checkpoint={run.checkpoint} (media gate released)")
+    approval.retry(run, store=DailyRunStore(), idea_store=IdeaCardStore())
+    print(f"retried: {run.run_id} -> script_status={run.script_status} "
+          f"operator_retry_count={run.operator_retry_count}")
     return 0
 
 
-def cmd_rewrite(args: argparse.Namespace) -> int:
-    """FR-5 manual bridge: re-generate the script once, re-enter the gate."""
+def cmd_miss_day(args: argparse.Namespace) -> int:
+    """FR-5 manual bridge: skip today's reel, release the cards, flag day-missed."""
     from supervisor import approval
     from supervisor.store import DailyRunStore, IdeaCardStore
 
@@ -158,25 +190,25 @@ def cmd_rewrite(args: argparse.Namespace) -> int:
     except KeyError as exc:
         print(str(exc))
         return 1
-    approval.rewrite(run, store=DailyRunStore(), idea_store=IdeaCardStore())
-    print(f"rewrote: {run.run_id} -> script_status={run.script_status} "
-          f"rewrite_count={run.rewrite_count}")
-    return 0
-
-
-def cmd_reject(args: argparse.Namespace) -> int:
-    """FR-5 manual bridge: reject the reel, release the cards, flag day-missed."""
-    from supervisor import approval
-    from supervisor.store import DailyRunStore, IdeaCardStore
-
-    try:
-        run = approval.resolve_run(DailyRunStore(), run_id=args.run_id)
-    except KeyError as exc:
-        print(str(exc))
-        return 1
-    approval.reject(run, store=DailyRunStore(), idea_store=IdeaCardStore())
-    print(f"rejected: {run.run_id} -> post_status={run.post_status} "
+    approval.miss_day(run, store=DailyRunStore(), idea_store=IdeaCardStore())
+    print(f"missed: {run.run_id} -> post_status={run.post_status} "
           f"({len(run.candidate_card_ids)} cards released to unused)")
+    return 0
+
+
+def cmd_ack_post(args: argparse.Namespace) -> int:
+    """FR-12 manual bridge: confirm a manual (Telegram) post was done."""
+    from supervisor import approval
+    from supervisor.store import DailyRunStore, IdeaCardStore
+
+    try:
+        run = approval.resolve_run(DailyRunStore(), run_id=args.run_id)
+    except KeyError as exc:
+        print(str(exc))
+        return 1
+    approval.ack_post(run, store=DailyRunStore(), idea_store=IdeaCardStore())
+    print(f"acked: {run.run_id} -> post_status={run.post_status} "
+          f"(picked card marked used)")
     return 0
 
 
@@ -238,11 +270,11 @@ def main() -> int:
     resume_parser = subparsers.add_parser("resume", help="Resume a DailyRun from checkpoint")
     resume_parser.add_argument("run_id", help="DailyRun ID to resume")
 
-    # FR-5 manual bridge: approve / rewrite / reject
+    # FR-5 manual bridge: retry / miss-day
     for name, help_text in (
-        ("approve", "FR-5: pass the script gate so media stages may start"),
-        ("rewrite", "FR-5: re-generate the script once, re-enter the gate"),
-        ("reject", "FR-5: reject the reel, release the cards, flag day-missed"),
+        ("retry", "FR-5: re-generate + re-validate the script, re-enter the gate"),
+        ("miss-day", "FR-5: skip today's reel, release the cards, flag day-missed"),
+        ("ack-post", "FR-12: confirm a manual (Telegram) post was done"),
     ):
         p = subparsers.add_parser(name, help=help_text)
         p.add_argument("run_id", help="DailyRun ID to act on")
@@ -257,12 +289,12 @@ def main() -> int:
         return cmd_pick_send(args)
     elif args.command == "lock-pick":
         return cmd_lock_pick(args)
-    elif args.command == "approve":
-        return cmd_approve(args)
-    elif args.command == "rewrite":
-        return cmd_rewrite(args)
-    elif args.command == "reject":
-        return cmd_reject(args)
+    elif args.command == "retry":
+        return cmd_retry(args)
+    elif args.command == "miss-day":
+        return cmd_miss_day(args)
+    elif args.command == "ack-post":
+        return cmd_ack_post(args)
     elif args.command == "resume":
         return cmd_resume(args)
     else:

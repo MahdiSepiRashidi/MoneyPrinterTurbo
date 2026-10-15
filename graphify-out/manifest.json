@@ -1284,10 +1284,10 @@
     "semantic_hash": "03b302bcb472d4050974065707fa4132"
   },
   "supervisor/__main__.py": {
-    "mtime": 1791052565.329618,
-    "seen": 1791752790.928624,
-    "ast_hash": "ed766dcfb13222b5e48e6abcc97d6e05",
-    "semantic_hash": "ed766dcfb13222b5e48e6abcc97d6e05"
+    "mtime": 1792076609.4824946,
+    "seen": 1792077184.7031913,
+    "ast_hash": "37807dce9cf2eccaec2e915a4853a062",
+    "semantic_hash": ""
   },
   "supervisor/config.py": {
     "mtime": 1791303837.5630922,
@@ -1296,10 +1296,10 @@
     "semantic_hash": "c5660579beee1ea62a2fafd88597b150"
   },
   "supervisor/daily.py": {
-    "mtime": 1791038630.3357675,
-    "seen": 1791752790.9286778,
-    "ast_hash": "bb8612b27842d3986c31f14ab3366308",
-    "semantic_hash": "bb8612b27842d3986c31f14ab3366308"
+    "mtime": 1792076918.0472891,
+    "seen": 1792077184.7032163,
+    "ast_hash": "1425df549ae493ea29163853f149bdcc",
+    "semantic_hash": ""
   },
   "supervisor/llm.py": {
     "mtime": 1791044669.1963842,
@@ -1314,16 +1314,16 @@
     "semantic_hash": "7595af75ecf6510271ce654b8e569499"
   },
   "supervisor/store.py": {
-    "mtime": 1791746240.1586826,
-    "seen": 1791752790.9287572,
-    "ast_hash": "718b0a43ec3a254bab412ea7f3077059",
-    "semantic_hash": "718b0a43ec3a254bab412ea7f3077059"
+    "mtime": 1791830599.628626,
+    "seen": 1792071462.859593,
+    "ast_hash": "d128e14f0bbae7c64fd0c4e68d2368a9",
+    "semantic_hash": ""
   },
   "supervisor/flow.py": {
-    "mtime": 1791746945.6459348,
-    "seen": 1791752790.9286914,
-    "ast_hash": "be0e4679dae8dcb76ad7400218cfb4e6",
-    "semantic_hash": "be0e4679dae8dcb76ad7400218cfb4e6"
+    "mtime": 1792077092.2463324,
+    "seen": 1792077184.7032218,
+    "ast_hash": "c37de00048b4a5a2602d7588c77928ac",
+    "semantic_hash": ""
   },
   "supervisor/ingest.py": {
     "mtime": 1790965658.975374,
@@ -1350,10 +1350,10 @@
     "semantic_hash": "2c0aa2e579c99aa1b5b81f064c959185"
   },
   "supervisor/scriptgen.py": {
-    "mtime": 1791058585.765787,
-    "seen": 1791752790.928751,
-    "ast_hash": "b38b23e19db8fcea82f86176a7061c0f",
-    "semantic_hash": "b38b23e19db8fcea82f86176a7061c0f"
+    "mtime": 1792077001.297848,
+    "seen": 1792077184.7032523,
+    "ast_hash": "3439f4e22e2c162deee0cb0f9ff67d7f",
+    "semantic_hash": ""
   },
   "test/resources/farsi/broken_zwnj.txt": {
     "mtime": 1791038630.3405907,
@@ -1386,10 +1386,10 @@
     "semantic_hash": "ae612ef1c40f034d231dc61635460ac1"
   },
   "supervisor/approval.py": {
-    "mtime": 1791052572.814032,
-    "seen": 1791752790.9286318,
-    "ast_hash": "ae221347eecd2e68a780dd49a5213699",
-    "semantic_hash": "ae221347eecd2e68a780dd49a5213699"
+    "mtime": 1792076885.0605423,
+    "seen": 1792077184.7031958,
+    "ast_hash": "3f92c53b838eb25c5d65a40867209765",
+    "semantic_hash": ""
   },
   "supervisor/bgm_pexels.py": {
     "mtime": 1791225565.1786704,
@@ -1416,10 +1416,10 @@
     "semantic_hash": "ec1f1a96c2bfb3773b02079c87aa2a7b"
   },
   "supervisor/fr6_full.py": {
-    "mtime": 1791146282.5855696,
-    "seen": 1791752790.9287093,
-    "ast_hash": "6434ad9fa93dc621541eb328f1cb6d8a",
-    "semantic_hash": "6434ad9fa93dc621541eb328f1cb6d8a"
+    "mtime": 1792076941.4753559,
+    "seen": 1792077184.7032294,
+    "ast_hash": "100f837c843187f7a6e130d2cb1fabd2",
+    "semantic_hash": ""
   },
   "po-status-report.md": {
     "mtime": 1791127713.001683,
@@ -1434,10 +1434,10 @@
     "semantic_hash": "5ced0fff34bd1cfcdde470afa2c930e0"
   },
   "supervisor/fr8_full.py": {
-    "mtime": 1791305052.976871,
-    "seen": 1791752790.9287152,
-    "ast_hash": "ac8302a4a100eddac6e43842f19f6478",
-    "semantic_hash": "ac8302a4a100eddac6e43842f19f6478"
+    "mtime": 1792076973.2467477,
+    "seen": 1792077184.7032328,
+    "ast_hash": "7aa490c275cbac4b6611072ad54736d4",
+    "semantic_hash": ""
   },
   "supervisor/fr8_retry.py": {
     "mtime": 1791308729.3727634,
@@ -1572,9 +1572,15 @@
     "semantic_hash": "1659ad93a3f01a0f310b9a4dcbc6bbd4"
   },
   "specs/001-ig-reel-supervisor/tasks.md": {
-    "mtime": 1791749852.76589,
-    "seen": 1791752791.0295336,
-    "ast_hash": "5eed7e51d611e14cf90d1a449d47c4e8",
-    "semantic_hash": "5eed7e51d611e14cf90d1a449d47c4e8"
+    "mtime": 1792071786.1143448,
+    "seen": 1792075718.6375268,
+    "ast_hash": "7c11c56a0f07a6b387026ff74c17861a",
+    "semantic_hash": ""
+  },
+  "supervisor/media_host.py": {
+    "mtime": 1792076450.070344,
+    "seen": 1792077184.7032437,
+    "ast_hash": "4657dd8d2b315136ef35d8f487c4034f",
+    "semantic_hash": ""
   }
 }

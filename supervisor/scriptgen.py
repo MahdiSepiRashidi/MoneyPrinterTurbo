@@ -12,9 +12,11 @@ Runs the ``meta-safe-farsi-reel-script`` skill through the **raw** supervisor LL
 - runs the FR-17 TTS-ready validator (``supervisor.farsi_norm.validate``) on the
   script + caption;
 - routes: ``needs_review`` / any structural or TTS flag -> ``script_status:
-  needs_review`` + a Telegram review request (the operator's ``review <text>``
-  command, FR-15, edits the script) and **never auto-post**; a clean ``ok`` ->
-  ``script_status: approved`` (the FR-5 ``approve`` gate advances the checkpoint).
+  needs_review`` + a Telegram validation-failure note (the operator's
+  ``retry``/``miss-day`` commands, FR-005, re-run or skip the day) and
+  **never auto-post**; a clean ``ok`` -> ``script_status: approved`` (the
+  FR-005 script stage auto-advances the checkpoint to ``script_approved`` and
+  releases the media pipeline — no operator approval step).
 
 The LLM call, Telegram send, and stores are injectable so tests run offline.
 """
@@ -408,16 +410,18 @@ def generate_script(
 
 
 def build_review_request(result: ScriptResult, card: IdeaCard) -> str:
-    """Farsi operator message asking for a human review (``review <text>`` edits)."""
+    """Farsi operator message after a failed validation, offering the FR-005
+    ``retry`` / ``miss-day`` options (no manual ``review`` edit command)."""
     reasons = "; ".join(result.flags) if result.flags else "status: needs_review"
     return (
-        "⚠️ اسکریپت امروز را باید بررسی کنی (خودکار منتشر نمی‌شود).\n"
+        "⚠️ اسکریپت امروز از اعتبارسنجی خودکار رد شد.\n"
         f"کارت: {card.claim}\n"
         f"دلیل: {reasons}\n"
         "متن فعلی:\n"
         f"{result.script_farsi}\n"
-        "برای ویرایش، متن اصلاح‌شده را با دستور بفرست:\n"
-        "review <متنِ جدید>"
+        "دو گزینه:\n"
+        "retry — دوباره تولید و اعتبارسنجی\n"
+        "miss-day — امروز ریل ساخته/منتشر نمی‌شود"
     )
 
 
@@ -432,10 +436,10 @@ def apply_to_run(
     """Route a generated script onto ``run`` and persist it.
 
     - always stores the (raw) script + caption + hashtags + the rotated hook_type;
-    - ``approved`` -> ``script_status: approved`` (FR-5's approve advances the
-      checkpoint); never posts.
+    - ``approved`` -> ``script_status: approved`` (the FR-005 script stage
+      advances the checkpoint and releases the media pipeline); never posts.
     - ``needs_review`` / any flag -> ``script_status: needs_review`` and a Telegram
-      review request; never posts.
+      validation-failure note (retry / miss-day); never posts.
     - records the day's hook choice in the rotation log (last-7 for ``recent_hooks``).
     """
     store = store or DailyRunStore()

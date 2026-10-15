@@ -40,7 +40,7 @@ def main() -> int:
     from app.services import voice as mpt_voice
     from app.utils import utils
 
-    from supervisor import approval, bgm_pexels, clip_rank, flow, scriptgen
+    from supervisor import bgm_pexels, clip_rank, flow, scriptgen
     from supervisor.config import load_supervisor_config
     from supervisor.daily import choose_hook_type
     from supervisor.store import (
@@ -93,11 +93,13 @@ def main() -> int:
         print("FAIL: script generation did not produce usable narration")
         return 1
 
-    # --- step 3: apply + approve (FR-5) ----------------------------------------
+    # --- step 3: apply + open the FR-5 gate (live demo) -------------------------
+    # FR-005 makes the gate auto; this harness opens it directly to exercise FR-6/FR-8.
     scriptgen.apply_to_run(run, result, card, store=store, send_fn=lambda t: None,
                            hook_store=hook_store)
-    approval.approve(run, store=store, send_fn=lambda t: None)
-    print(f"checkpoint after approve: {run.checkpoint}")
+    run.checkpoint = "script_approved"
+    store.upsert_run(run)
+    print(f"checkpoint after FR-5 gate: {run.checkpoint}")
     assert run.checkpoint == "script_approved"
 
     # --- step 4: FR-6 TTS stage (real MPT seam, model fallback chain) ----------
@@ -112,10 +114,11 @@ def main() -> int:
         except flow.TTSApprovalHeld as exc:
             print(f"  held: {exc}")
             run = store.get_run(run.run_id)
-            approval.approve(run, store=store, send_fn=lambda t: None)
+            run.checkpoint = "script_approved"
+            store.upsert_run(run)
             run = store.get_run(run.run_id)
             if run.checkpoint != "script_approved":
-                print("FAIL: run not re-approved")
+                print("FAIL: run gate not re-opened")
                 return 1
         except Exception as exc:
             print(f"  TTS failed: {exc}")

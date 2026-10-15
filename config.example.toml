@@ -731,6 +731,10 @@ open_task_folder_on_completion = true
 # is exposed to the supervisor (supervisor/config.py) and its Telegram bot.
 
 [supervisor]
+# Master switch for the whole supervisor (scheduler + Telegram bot + pipeline).
+# When false, `python -m supervisor serve` exits without starting the scheduler.
+# enabled = true
+
 # Default TTS voice for generated reels. R-1 resolution: Gemini 3.8 Flash TTS
 # with the "Charon" prebuilt voice ("gemini:Charon"), selected for Farsi
 # quality. Set app.gemini_tts_model_name to "gemini-3.8-flash-tts" and provide
@@ -789,6 +793,23 @@ buffer_media_host = "cloudinary"
 # single FR-14 cheap-model fallback attempt for LLM stages. Day-missed alert only
 # fires when a failure passes post_time_weekday/post_time_friday.
 retry_backoff_seconds = "30,120,600"
+
+# -----------------------------------------------------------------------------
+# Day-cycle times (Tehran, HH:MM). The 08:00 pick job sends the 5-card
+# shortlist; the pick deadline auto-picks at random if the operator has not
+# replied; the post deadline is when a Buffer post is due. Friday uses the
+# Friday times (the supervisor scheduler picks Friday's times on Fridays).
+# -----------------------------------------------------------------------------
+# # 08:00 pick shortlist (config.py has no separate pick_time key; the 08:00
+# # weekday pick and 07:00 Friday pick are the constants in supervisor/daily.py).
+# pick_deadline_weekday = "18:00"
+# pick_deadline_friday = "12:00"
+# post_time_weekday = "20:00"
+# post_time_friday = "14:00"
+
+# FR-8: suppress stock clips whose download count reaches this threshold (the
+# "staple" clips everyone uses). Unknown download counts are never suppressed.
+# clip_max_downloads = 10000
 
 # -----------------------------------------------------------------------------
 # FR-7: daily Pexels Audio BGM (no AI, deterministic fetch - spec section 6).

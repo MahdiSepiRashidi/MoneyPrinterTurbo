@@ -1,0 +1,41 @@
+# FR-016: single Docker image for the IG Reel Agent daily supervisor.
+#
+# Ships the video pipeline (MPT app/services), the supervisor scheduler, and the
+# Telegram bot in one image. Runs with TZ=Asia/Tehran and, on start, resumes any
+# non-terminal DailyRun (NFR-8) via `python -m supervisor serve`.
+#
+# Build + run:
+#   docker build -f Dockerfile.supervisor -t ig-reel-supervisor .
+#   docker run -e TZ=Asia/Tehran \
+#     -v $(pwd)/config.toml:/MoneyPrinterTurbo/config.toml \
+#     -v $(pwd)/storage:/MoneyPrinterTurbo/storage \
+#     ig-reel-supervisor
+#
+# The default (Streamlit webui) image is built from ./Dockerfile; this file is
+# the supervisor variant of the same base layers.
+
+FROM python:3.11-slim-bullseye
+
+WORKDIR /MoneyPrinterTurbo
+ENV PYTHONPATH="/MoneyPrinterTurbo"
+ENV TZ=Asia/Tehran
+
+# System deps: git + ffmpeg (get_ffmpeg_binary resolves the ffmpeg path).
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends git ffmpeg && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --retries 3 -r requirements.txt
+
+COPY . .
+
+# Run the supervisor as an unprivileged user (limits the blast radius of any
+# code-execution / path-traversal bug via the mounted storage/ volume + env secrets).
+# The mounted host storage/ + config.toml should be owned by UID 1000.
+RUN useradd --create-home --uid 1000 mpt && chown -R mpt:mpt /MoneyPrinterTurbo
+USER mpt
+
+# The supervisor is the sole long-lived process (scheduler + Telegram bot + on-start
+# resume). No Streamlit port is needed for the daily pipeline.
+CMD ["python", "-m", "supervisor", "serve"]

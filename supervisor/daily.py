@@ -309,6 +309,110 @@ def _shift_date(iso_date: str, days: int) -> str:
     return (date.fromisoformat(iso_date) + timedelta(days=days)).isoformat()
 
 
+# ---------------------------------------------------------------------------
+# FR-5 deadline auto-retry job (T030/T056): no operator reply by the deadline
+# ---------------------------------------------------------------------------
+
+SCRIPT_DEADLINE_JOB_NAME = "script_validation_deadline"
+
+
+def run_script_deadline_job(
+    store: Optional[DailyRunStore] = None,
+    send_fn=None,
+    idea_store: Optional[IdeaCardStore] = None,
+    hook_store: Optional[HookRotationStore] = None,
+    date_str: Optional[str] = None,
+) -> Optional[DailyRun]:
+    """FR-005 deadline auto-retry: if a validation-failed run still has no
+    operator reply by the post deadline, auto-regenerate + re-validate **once**;
+    if that retry also fails, miss the day (release all 5 candidates to
+    ``unused``, record the day-missed alert, no reel built).
+
+    Idempotent via ``run.auto_retry_done``: a second tick the same day is a
+    no-op. The operator's ``retry``/``miss-day`` choices (via FR-15) also clear
+    the pending state, so the deadline never double-fires.
+    """
+    from supervisor import flow, approval  # noqa: PLC0415 - avoid import cycle at top
+
+    store = store or DailyRunStore()
+    idea_store = idea_store or IdeaCardStore()
+    hook_store = hook_store or HookRotationStore()
+    # Act only on the run for this day (defaults to today). No cross-date
+    # fallback: a missed pick day is operator-visible, and acting on a stale-day
+    # run would release/mis-alert the wrong day's cards.
+    date_str = date_str or now_tehran().date().isoformat()
+    run = store.get_by_date(date_str)
+    if run is None:
+        logger.info("FR-5 deadline: no run for {} ; nothing to auto-retry", date_str)
+        return None
+
+    # Only act on a run that is still waiting on a validation failure.
+    if not run.validation_failed:
+        logger.info("FR-5 deadline: run {} not in a validation-failed state; no-op", run.run_id)
+        return run
+    if run.auto_retry_done:
+        logger.info("FR-5 deadline: run {} auto-retry already ran; no-op", run.run_id)
+        return run
+
+    run.auto_retry_done = True
+    run.operator_retry_count += 1
+    # Clear the failure marker so the script stage regenerates from scratch.
+    # (Clear last_error too, mirroring approval.retry, so a passing re-run is not
+    # re-reported as a stale failure by the pick job.)
+    run.validation_failed = False
+    run.validation_flags = []
+    run.checkpoint = "cards_picked"
+    run.last_error = None
+    store.upsert_run(run)
+
+    # Re-drive just the FR-5 script stage (auto-retry once).
+    stage = flow.make_script_stage(
+        _cfg_cached(),
+        store=store,
+        idea_store=idea_store,
+        hook_store=hook_store,
+    )
+    try:
+        stage.run(run)
+    except Exception as exc:  # noqa: BLE001 - a failing retry re-enters the gate
+        logger.warning("FR-5 deadline: auto-retry failed for run {}: {}", run.run_id, exc)
+
+    stored = store.get_run(run.run_id)
+    if stored.validation_failed:
+        # The auto-retry also failed -> miss the day (release candidates + alert).
+        logger.info("FR-5 deadline: run {} auto-retry failed; missing the day", run.run_id)
+        alerts: list[DailyRun] = []
+        approval.miss_day(
+            stored,
+            store=store,
+            idea_store=idea_store,
+            send_fn=send_fn,
+            alert_fn=alerts.append,
+        )
+        return store.get_run(run.run_id)
+
+    logger.info(
+        "FR-5 deadline: run {} auto-retry passed; media pipeline released", run.run_id
+    )
+    return store.get_run(run.run_id)
+
+
+def _cfg_cached():
+    return load_supervisor_config()
+
+
+def register_script_deadline_job(scheduler) -> None:
+    """Register the FR-5 deadline auto-retry job (fires at the pick deadline:
+    weekday 18:00 / Friday 12:00 Tehran, reusing the same cadence as FR-3)."""
+    cfg = load_supervisor_config()
+    scheduler.add_daily_job(
+        SCRIPT_DEADLINE_JOB_NAME,
+        cfg.pick_deadline_weekday,
+        run_script_deadline_job,
+        friday_time=cfg.pick_deadline_friday,
+    )
+
+
 def choose_hook_type(
     today: str,
     hook_store: Optional[HookRotationStore] = None,
