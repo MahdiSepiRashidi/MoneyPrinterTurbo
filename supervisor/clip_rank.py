@@ -46,7 +46,10 @@ DEFAULT_CLIP_COUNT = 18  # ~60-90s of reel at MPT's default 5s clip duration
 # Spec §6 D prompt contracts (verbatim, no few-shot).
 TERM_SYSTEM = (
     "List 3-6 short English stock-footage search phrases that match this scene. "
-    "JSON array of strings only."
+    "Keep each phrase to 1-2 words (single nouns or noun + one adjective); "
+    "stock-footage search engines match simple keywords far better than long "
+    "descriptions. Use concrete, visually findable subjects, not abstract "
+    "concepts. JSON array of strings only."
 )
 RANK_SYSTEM = (
     "Rank these stock clips against the scene terms. Reply with a JSON array of "

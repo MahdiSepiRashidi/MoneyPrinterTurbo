@@ -371,7 +371,6 @@ def search_videos_pexels(
         r = requests.get(
             query_url,
             headers=headers,
-            proxies=config.proxy,
             verify=_get_tls_verify(),
             timeout=(30, 60),
         )
@@ -475,8 +474,11 @@ def search_videos_pixabay(
     )
 
     try:
+        # 素材搜索直连（不经 SOCKS 中继）：requests 按调用传 proxies= 在
+        # SOCKS5 下连接建立后 30s 超时（会话级代理正常）；[proxy] 仅用于
+        # 认证类媒体出口（Buffer/Telegram，见 supervisor/buffer.py）。
         r = requests.get(
-            query_url, proxies=config.proxy, verify=_get_tls_verify(), timeout=(30, 60)
+            query_url, verify=_get_tls_verify(), timeout=(30, 60)
         )
         status_code = int(getattr(r, "status_code", 200))
         headers = getattr(r, "headers", {}) or {}
@@ -634,10 +636,10 @@ def search_videos_coverr(
     logger.info(f"searching videos on coverr: term={search_term!r}")
 
     try:
+        # 素材搜索直连（不经 SOCKS 中继）；[proxy] 仅用于认证类媒体出口。
         r = requests.get(
             query_url,
             headers=headers,
-            proxies=config.proxy,
             verify=_get_tls_verify(),
             timeout=(30, 60),
         )
@@ -672,12 +674,16 @@ def search_videos_coverr(
                 or not mp4_download_url
             ):
                 continue
-            if aspect != VideoAspect.square and not _matches_video_aspect(
-                v.get("max_width"),
-                v.get("max_height"),
-                aspect,
-                is_vertical=v.get("is_vertical"),
-            ):
+            # Coverr 的 is_vertical 是服务端方向标记，比 max_width/max_height
+            # （最大渲染档位，并非实际宽高）更可靠：对明确的布尔优先采信。
+            is_v = v.get("is_vertical")
+            if isinstance(is_v, bool):
+                aspect_ok = is_v == (aspect == VideoAspect.portrait)
+            elif aspect != VideoAspect.square:
+                aspect_ok = _matches_video_aspect(v.get("max_width"), v.get("max_height"), aspect)
+            else:
+                aspect_ok = True
+            if not aspect_ok:
                 continue
 
             item = MaterialInfo()
@@ -1163,10 +1169,13 @@ def save_video(video_url: str, save_dir: str = "") -> str:
             delete=False,
         ) as temp_file:
             temp_path = temp_file.name
+            # 素材下载直连 CDN（pixabay/coverr 等），不经 SOCKS 中继：
+            # requests 的按调用 proxies= 在 SOCKS5 下对大文件流式下载不稳定
+            # （连接建立后 30s 超时），而 [proxy] 仅用于认证类的媒体出口
+            # （Buffer/Telegram）。搜索接口同理走直连。
             with requests.get(
                 video_url,
                 headers=headers,
-                proxies=config.proxy,
                 verify=_get_tls_verify(),
                 timeout=(60, 240),
                 stream=True,

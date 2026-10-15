@@ -464,5 +464,85 @@
     "retry_count": 0,
     "rewrite_count": 0,
     "last_error": null
+  },
+  {
+    "run_id": "full-90e091d5",
+    "date_tehran": "2026-10-15",
+    "candidate_card_ids": [
+      "912861e2-2976-1fde-cb72-788cd0b66118"
+    ],
+    "picked_card_id": "912861e2-2976-1fde-cb72-788cd0b66118",
+    "picked_by": "operator",
+    "hook_type": "stat",
+    "script_status": "needs_review",
+    "script_farsi": "می‌دونی، یه آماری هست که نشون میده کلی از آدم‌ها وقتی توی یه رابطه یا قرارِ مهم، ساعت‌ها وقت می‌ذارن و حس می‌کنن همه‌چیز عالی پیش رفته، یهو توی دقیقه‌ی آخر با یه غافلگیری عجیب همه‌چیز خراب می‌شه. فکر می‌کنن چون تا اینجا اومدن، دیگه کار تمومه و جزئیات مهم رو گم می‌کنن. داستان از این قراره که حسِ پیشرفتِ موقت، چشم ما رو رو خیلی چیزای ساده اما حیاتی می‌بنده. مثلاً طرف هفت ساعت تمام روی ارتباط وقت می‌ذاره، همه‌چیز رو بی‌نقص پیش می‌بره، اما توی قدم آخر، به خاطر بی‌توجهی به پایه‌ای‌ترین اصولِ معاشرت و احترام، کل اون حس خوب رو از بین می‌بره. مشکل اینجاست که ما گولِ ظاهرِ قضایا رو می‌خوریم و یادمون می‌ره کیفیتِ واقعیِ ارتباط توی تک‌تک لحظه‌ها شکل می‌گیره، نه فقط اونجایی که فکر می‌کنیم برنده شدیم. حواست باشه، مهارت‌های ارتباطی یعنی همین؛ یعنی توی اوج هیجان هم حواست به جزئیات واقعی بمونه و برای نتیجه‌گیریِ عجولانه عجله نکنی. یادگیریِ ارتباط درست، شبیه یه پازله که هیچ تیکه‌ش رو نباید نادیده بگیری. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
+    "narration_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-full-90e091d5\\audio.mp3",
+    "video_file": null,
+    "bgm_file": null,
+    "bgm_track_id": null,
+    "clip_terms": [],
+    "clip_materials": [],
+    "caption": "تله‌ی پیشرفتِ موقت توی رابطه؛ حواست به جزئیات باشه.",
+    "hashtags": [
+      "#مهارت‌های_ارتباطی",
+      "#مکتب_جاذبه",
+      "#رابطه_سالم",
+      "#هوش_هیجانی"
+    ],
+    "post_status": "not_scheduled",
+    "scheduled_time_tehran": null,
+    "buffer_post_id": null,
+    "validation_failed": false,
+    "validation_flags": [],
+    "operator_retry_count": 0,
+    "auto_retry_done": false,
+    "checkpoint": "script_approved",
+    "retry_count": 0,
+    "rewrite_count": 0,
+    "last_error": null,
+    "tts_model_used": "gemini-3.8-flash-lite-tts",
+    "tts_models_tried": [
+      "gemini-3.8-flash-lite-tts"
+    ]
+  },
+  {
+    "run_id": "full-3a74fa49",
+    "date_tehran": "2026-10-15",
+    "candidate_card_ids": [
+      "673d971a-9bb3-bdf3-51b9-6c321c7596b3"
+    ],
+    "picked_card_id": "673d971a-9bb3-bdf3-51b9-6c321c7596b3",
+    "picked_by": "operator",
+    "hook_type": "stat",
+    "script_status": "needs_review",
+    "script_farsi": "می‌دونی، نود درصد آدما وقتی یه قرار یا یه ارتباط ساده طبق میلشون پیش نمی‌ره، سریع تقصیر رو می‌ندازن گردن اون یکی و می‌گن فلانی سرد بود یا جنبه نداشت. ولی این کار فقط یه فرار بزرگ از یادگیریه. وقتی می‌پذیری که مشکل از خودت بوده، قضیه کاملاً فرق می‌کنه. فرض کن یه مکالمه‌ی دوستانه اون‌طوری که می‌خواستی پیش نرفته؛ اگه به جای غر زدن، دقیقاً بشینی و کلماتی رو که گفتی، لحن صدات و زمان‌بندی حرف‌هات رو مرور کنی، یه کلید طلایی پیدا می‌کنی. این همون نقطه‌ایه که رشد واقعی شروع می‌شه. تو می‌فهمی کجا زاویه‌ی نگاهت اشتباه بوده یا کجای کار خیلی سریع جلو رفتی. این کار اصلاً به معنی سرزنش کردن خودت نیست، بلکه یعنی داری مهارت‌های ارتباطیت رو مثل یه ورزشکار حرفه‌ای آنالیز می‌کنی تا برای بار بعدی آماده‌تر باشی. سرزنش کردن بقیه، تو رو تو همون نقطه‌ای که هستی نگه می‌داره، اما بررسی دقیق رفتارت، قدرت انتخاب بهت می‌دی و کمکت می‌کنه دفعه‌ی بعد خیلی طبیعی‌تر و عمیق‌تر ارتباط بسازی. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
+    "narration_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-full-3a74fa49\\audio.mp3",
+    "video_file": null,
+    "bgm_file": null,
+    "bgm_track_id": null,
+    "clip_terms": [],
+    "clip_materials": [],
+    "caption": "به جای سرزنش بقیه، رفتارت رو آنالیز کن تا رشد کنی.",
+    "hashtags": [
+      "#رابطه‌سازی",
+      "#مهارت‌های_اجتماعی",
+      "#مکتب_جاذبه",
+      "#رشد_شخصی"
+    ],
+    "post_status": "not_scheduled",
+    "scheduled_time_tehran": null,
+    "buffer_post_id": null,
+    "validation_failed": false,
+    "validation_flags": [],
+    "operator_retry_count": 0,
+    "auto_retry_done": false,
+    "checkpoint": "script_approved",
+    "retry_count": 0,
+    "rewrite_count": 0,
+    "last_error": null,
+    "tts_model_used": "gemini-3.8-flash-lite-tts",
+    "tts_models_tried": [
+      "gemini-3.8-flash-lite-tts"
+    ]
   }
 ]

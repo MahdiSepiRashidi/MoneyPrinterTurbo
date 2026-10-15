@@ -311,9 +311,9 @@
     "example": "The narrator felt successful after 'seven hours' of leading, only to be repelled by the woman's physical condition at the final moment.",
     "lesson": "Verify all critical factors before committing to a final decision; early signals of success can mask fatal flaws.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "full-90e091d5"
   },
   {
     "id": "673d971a-9bb3-bdf3-51b9-6c321c7596b3",
@@ -323,9 +323,9 @@
     "example": "Instead of dismissing a failed approach as the woman's fault, the author reviews the night's events to find specific adjustments like angles of advance or timing.",
     "lesson": "When a social or sales interaction fails, audit your own delivery for specific improvement points rather than blaming the other person's attitude.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "full-3a74fa49"
   },
   {
     "id": "1f258e8e-3f6b-e56a-2db0-9e77134cf12c",

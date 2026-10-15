@@ -894,7 +894,14 @@ def make_script_stage(
 # ---------------------------------------------------------------------------
 
 def _load_proxies() -> Optional[dict]:
-    """Read ``[proxy]`` from config.toml for Buffer/LLM egress (R-7), like buffer_poc."""
+    """Read ``[proxy]`` from config.toml for Buffer/LLM egress (R-7), like buffer_poc.
+
+    The global ``[proxy]`` is intentionally left empty in this deployment: the
+    socks relay is unreliable on requests' per-call ``proxies=`` kwarg path that
+    MPT's stock-footage search/download uses, so it is only wired here for
+    authenticated media egress (Buffer/Telegram). Operators who need the relay
+    globally set it back in config.toml.
+    """
     try:
         with open("config.toml", "rb") as handle:
             proxy = (tomllib.load(handle).get("proxy") or {})
