@@ -57,8 +57,10 @@ def cmd_serve(args: argparse.Namespace) -> int:
     _resume_non_terminal_runs(cfg)
 
     # FR-15: full long-poll command bot (retry/miss-day/ack-post/resume/...).
-    # from supervisor.telegram_bot import start_bot
-    # start_bot()
+    from supervisor.telegram_bot import start_bot
+    import threading
+    bot_thread = threading.Thread(target=start_bot, daemon=True)
+    bot_thread.start()
 
     print("Supervisor started.")
     try:

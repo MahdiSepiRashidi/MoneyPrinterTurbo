@@ -38,6 +38,15 @@ class SupervisorConfig:
         self.bgm_volume: float = supervisor.get("bgm_volume", 0.2)
         self.retry_backoff_seconds: str = supervisor.get("retry_backoff_seconds", "30,120,600")
         self.poll_interval_seconds: int = supervisor.get("poll_interval_seconds", 30)
+        # R-7 egress relay toggle. When false the supervisor's Buffer/Telegram clients
+        # connect directly and ignore the [proxy] section of config.toml. Set it to
+        # false on a machine that has direct outbound access (or whose SOCKS relay is
+        # down), true when the relay is needed. Default true preserves the relayed path.
+        self.proxy_enabled: bool = supervisor.get("proxy_enabled", True)
+        # R-9: Cloudinary URL (cloudinary://api_key:api_secret@cloud_name). Alternative
+        # to setting CLOUDINARY_CLOUD_NAME / CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET
+        # as environment variables. Takes precedence over env vars when both are set.
+        self.cloudinary_url: str = supervisor.get("cloudinary_url", "")
         # FR-6: ordered TTS model fallback chain (best→worst quality). When the
         # primary `gemini_tts_model_name` (from [app]) fails a TTS call (quota 429,
         # 503, transient disconnect), the stage tries the next model in this list.

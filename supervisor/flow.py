@@ -901,7 +901,13 @@ def _load_proxies() -> Optional[dict]:
     MPT's stock-footage search/download uses, so it is only wired here for
     authenticated media egress (Buffer/Telegram). Operators who need the relay
     globally set it back in config.toml.
+
+    When ``supervisor.proxy_enabled`` is false, the supervisor connects directly
+    and ignores the [proxy] section entirely.
     """
+    cfg = load_supervisor_config()
+    if not cfg.proxy_enabled:
+        return None
     try:
         with open("config.toml", "rb") as handle:
             proxy = (tomllib.load(handle).get("proxy") or {})
@@ -951,6 +957,126 @@ class PostManualFallbackPending(RuntimeError):
     ``posting`` (non-terminal) with ``post_status: manual`` until the operator
     confirms with ``ack-post``. FR-13 retries that re-enter the stage see the
     ``post_status == "manual"`` guard and re-raise without re-sending."""
+
+
+def make_video_stage(
+    cfg,
+    *,
+    store: Optional[DailyRunStore] = None,
+    idea_store: Optional[IdeaCardStore] = None,
+    hook_store: Optional[HookRotationStore] = None,
+    llm_fn=None,
+    send_fn: Optional[Callable[[str], dict]] = None,
+    generate_audio_fn=None,
+    task_id_fn: Optional[Callable[[DailyRun], str]] = None,
+) -> Stage:
+    """FR-9 build stage: turn the TTS narration + BGM + selected clips into
+    the final 9:16 MP4, and persist ``run.video_file`` for the post stage.
+
+    This is the missing MPT encode step between ``clips`` and ``post``:
+    - rebuilds the run's ``VideoParams`` from stored ``narration_file`` /
+      ``bgm_file`` / ``clip_materials``
+    - calls MPT's ``generate_subtitle`` / ``get_video_materials`` /
+      ``generate_final_videos`` module-level seams
+    - stores the first produced ``final-*.mp4`` path on the run
+
+    Idempotent: if ``run.video_file`` already exists, the stage is a no-op.
+    """
+    active_store = store or DailyRunStore()
+
+    def run_stage(run: DailyRun) -> None:
+        if checkpoint_index(run.checkpoint) < APPROVAL_INDEX:
+            raise TTSApprovalHeld(
+                f"run {run.run_id} held at the FR-5 approval gate "
+                f"(checkpoint '{run.checkpoint}')"
+            )
+        if run.video_file:
+            logger.info("FR-9: run {} reusing already-built video {}", run.run_id, run.video_file)
+            return
+        if not run.narration_file:
+            raise RuntimeError(f"run {run.run_id}: no narration file for video build")
+        if not run.clip_materials:
+            raise RuntimeError(f"run {run.run_id}: no clip materials for video build")
+
+        import math
+        from app.models.schema import MaterialInfo, VideoAspect, VideoConcatMode, VideoFitMode, VideoParams  # noqa: PLC0415
+        from app.services import task as mpt_task, voice as mpt_voice  # noqa: PLC0415
+        from app.services.voice import SubMaker, populate_legacy_submaker_with_full_text  # noqa: PLC0415
+
+        task_id = task_id_fn(run) if task_id_fn is not None else f"sup-{run.run_id}"
+        audio_file = run.narration_file
+        audio_duration = int(math.ceil(mpt_voice.get_audio_duration(audio_file)))
+
+        materials = [
+            MaterialInfo(
+                provider=m.get("provider") or "local",
+                url=m["url"],
+                duration=int(m.get("duration") or 0),
+                source_info=m.get("source_info") or {},
+            )
+            for m in run.clip_materials
+        ]
+
+        params = VideoParams(
+            video_subject=f"IG Reel {run.date_tehran}",
+            video_aspect=VideoAspect.portrait.value,
+            video_script=run.script_farsi or "",
+            video_language="fa",
+            voice_name=cfg.tts_voice,
+            voice_rate=1.0,
+            subtitle_enabled=True,
+            font_name="Vazirmatn-Regular.ttf",
+            font_size=60,
+            bgm_type="",
+            bgm_volume=0.0,
+            video_source="local",
+            video_count=1,
+            custom_audio_file=audio_file,
+        )
+        params.video_concat_mode = VideoConcatMode.random
+        params.video_fit_mode = VideoFitMode.cover
+        params.video_materials = materials
+
+        if run.bgm_file:
+            params.bgm_type = "custom"
+            params.bgm_file = run.bgm_file
+            params.bgm_volume = float(getattr(cfg, "bgm_volume", 0.2))
+
+        sub_maker = populate_legacy_submaker_with_full_text(
+            SubMaker(), run.script_farsi or "", float(audio_duration)
+        )
+        subtitle_path = mpt_task.generate_subtitle(
+            task_id, params, run.script_farsi or "", sub_maker, audio_file
+        )
+        downloaded = mpt_task.get_video_materials(task_id, params, [], audio_duration)
+        if not downloaded:
+            raise RuntimeError(f"run {run.run_id}: MPT returned no local video materials")
+
+        final_paths, _combined, warnings = mpt_task.generate_final_videos(
+            task_id,
+            params,
+            downloaded,
+            audio_file,
+            str(subtitle_path) if subtitle_path else "",
+            audio_duration,
+        )
+        if not final_paths:
+            raise RuntimeError(
+                f"run {run.run_id}: MPT produced no final video (warnings: {warnings})"
+            )
+
+        run.video_file = final_paths[0]
+        active_store.upsert_run(run)
+        logger.info(
+            "FR-9: run {} built final video {} ({} clips, {}s narration, BGM {})",
+            run.run_id,
+            run.video_file,
+            len(materials),
+            audio_duration,
+            run.bgm_track_id or "none",
+        )
+
+    return Stage(name="video", checkpoint="video_built", run=run_stage)
 
 
 def make_post_stage(
@@ -1144,6 +1270,7 @@ def build_drivable_stages(cfg) -> list[Stage]:
         make_tts_stage(cfg),
         bgm_pexels.make_bgm_stage(cfg),
         clip_rank.make_clips_stage(cfg),
+        make_video_stage(cfg),
         make_post_stage(cfg),
         *get_registered_stages(),
     ]
@@ -1180,6 +1307,7 @@ __all__ = [
     "build_tts_params",
     "make_tts_stage",
     "make_script_stage",
+    "make_video_stage",
     "make_post_stage",
     "build_drivable_stages",
     "now_tehran",

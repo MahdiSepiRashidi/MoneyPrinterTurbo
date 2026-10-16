@@ -18,6 +18,7 @@ pre-recorded public URL).
 from __future__ import annotations
 
 import os
+import urllib.parse
 from pathlib import Path
 from typing import Optional
 
@@ -30,44 +31,78 @@ class MediaHostError(RuntimeError):
     """A media host backend could not produce a public URL for the video."""
 
 
-def _cloudinary_url(path: str, cfg: SupervisorConfig) -> Optional[str]:
-    """Upload the MP4 to Cloudinary and return a public, non-expiring URL.
+def _parse_cloudinary_url(url: str) -> tuple[str, str, str]:
+    """Parse ``cloudinary://api_key:api_secret@cloud_name`` into (cloud, api_key, api_secret)."""
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme != "cloudinary":
+        raise ValueError(f"invalid cloudinary URL scheme: {url!r}")
+    cloud = parsed.hostname or ""
+    api_key = parsed.username or ""
+    api_secret = parsed.password or ""
+    if not (cloud and api_key and api_secret):
+        raise ValueError(f"cloudinary URL missing components: {url!r}")
+    return cloud, api_key, api_secret
 
-    Requires the operator's Cloudinary credentials (env vars); on a
-    credential-less/dev run this returns ``None`` so the caller can fall back.
-    """
+
+def _cloudinary_credentials(cfg: SupervisorConfig) -> Optional[tuple[str, str, str]]:
+    """Return (cloud, api_key, api_secret) from env vars or config.toml cloudinary_url."""
+    # 1) env vars (existing behavior)
     cloud = os.environ.get("CLOUDINARY_CLOUD_NAME", "").strip()
     api_key = os.environ.get("CLOUDINARY_API_KEY", "").strip()
     api_secret = os.environ.get("CLOUDINARY_API_SECRET", "").strip()
-    if not (cloud and api_key and api_secret):
+    if cloud and api_key and api_secret:
+        return cloud, api_key, api_secret
+
+    # 2) config.toml [supervisor] cloudinary_url
+    cloudinary_url = getattr(cfg, "cloudinary_url", None)
+    if cloudinary_url:
+        try:
+            return _parse_cloudinary_url(str(cloudinary_url))
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("R-9: failed to parse cloudinary_url from config: {}", exc)
+
+    return None
+
+
+def _cloudinary_url(path: str, cfg: SupervisorConfig) -> Optional[str]:
+    """Upload the MP4 to Cloudinary and return a public, non-expiring URL.
+
+    Requires the operator's Cloudinary credentials (env vars or config.toml
+    cloudinary_url); on a credential-less/dev run this returns ``None`` so the
+    caller can fall back.
+    """
+    creds = _cloudinary_credentials(cfg)
+    if creds is None:
         logger.debug("R-9: cloudinary credentials not configured; no public URL")
         return None
 
-    try:
-        import requests  # noqa: PLC0415 - keep the dep optional at import
-    except Exception:  # pragma: no cover
-        raise MediaHostError("cloudinary backend needs the `requests` package")
+    cloud, api_key, api_secret = creds
 
-    # Authenticated upload: the Cloudinary API requires the api_key/api_secret pair
-    # (a signed/explicit upload) — an unsigned request only works against a public
-    # preset, which would let anyone who knows the cloud name upload files whose
-    # public URLs are later embedded in Buffer/Instagram posts.
-    url = f"https://api.cloudinary.com/v1_1/{cloud}/upload"
-    with open(path, "rb") as fh:
-        files = {"file": (Path(path).name, fh, "video/mp4")}
-        data = {
-            "resource_type": "video",
-            "folder": "ig-reel-supervisor",
-            "api_key": api_key,
-            "api_secret": api_secret,
-        }
-        response = requests.post(url, data=data, files=files, timeout=120)
-    if response.status_code >= 400:
-        raise MediaHostError(
-            f"cloudinary upload failed ({response.status_code}): {response.text[:200]}"
+    try:
+        import cloudinary
+        import cloudinary.uploader
+    except Exception:  # pragma: no cover
+        raise MediaHostError("cloudinary backend needs the `cloudinary` package")
+
+    # Configure Cloudinary with the credentials
+    cloudinary.config(
+        cloud_name=cloud,
+        api_key=api_key,
+        api_secret=api_secret,
+        secure=True,
+    )
+
+    # Upload using the Cloudinary SDK - handles all authentication properly
+    try:
+        result = cloudinary.uploader.upload(
+            path,
+            resource_type="video",
+            folder="ig-reel-supervisor",
         )
-    payload = response.json()
-    secure_url = payload.get("secure_url") or payload.get("url")
+    except Exception as exc:  # noqa: BLE001
+        raise MediaHostError(f"cloudinary upload failed: {exc}")
+
+    secure_url = result.get("secure_url") or result.get("url")
     if not secure_url:
         raise MediaHostError("cloudinary upload returned no URL")
     return secure_url

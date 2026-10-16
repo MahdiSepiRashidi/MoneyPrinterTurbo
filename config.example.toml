@@ -845,4 +845,10 @@ telegram_chat_id = ""
 # Tick interval for the in-process scheduler (default 30s).
 # poll_interval_seconds = 30
 
+# R-7 egress relay toggle. When false the supervisor's Buffer/Telegram clients
+# connect directly and ignore the [proxy] section of config.toml. Set it to
+# false on a machine that has direct outbound access (or whose SOCKS relay is
+# down), true when the relay is needed. Default true preserves the relayed path.
+proxy_enabled = true
+
 

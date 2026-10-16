@@ -66,6 +66,12 @@ FEW_SHOT_SAMPLE = (
     "لینک در پروفایل."
 )
 
+CTA_INSTRUCTION = (
+    "نکته‌ی حیاتی: caption_farsi الزاماً باید شامل هر دو عبارت «فالو» و «پروفایل\" "
+    "باشد (دقیقاً یک‌بار هر کدام). این دو علامتِ CTAِ سافت‌اند و بدون آن‌ها اسکریپت رد می‌شود. "
+    "مثال: «برای درس‌های روزانه فالو کن، لینک در پروفایل.»"
+)
+
 
 # ---------------------------------------------------------------------------
 # Prompt building
@@ -87,11 +93,13 @@ def load_skill_body() -> str:
 
 
 def build_system_prompt() -> str:
-    """Full skill body + TTS-ready instructions + one TTS-ready few-shot sample."""
+    """Full skill body + TTS-ready instructions + CTA requirement + one TTS-ready few-shot sample."""
     return (
         load_skill_body()
         + "\n\n"
         + TTS_INSTRUCTIONS
+        + "\n\n"
+        + CTA_INSTRUCTION
         + "\n\nنمونه‌ی TTS-ready (چند‌شوت):\n"
         + FEW_SHOT_SAMPLE
     )
@@ -198,6 +206,29 @@ def caption_flags(caption: str, script: str) -> list[str]:
     elif follow > 1 or bio > 1:
         flags.append(f"caption-cta-multiple (follow={follow}, bio={bio})")
     return flags
+
+
+def inject_cta_if_missing(caption: str, script: str) -> str:
+    """Statically append the required CTA markers if absent.
+    
+    This ensures the FR-10 caption contract passes without relying on the LLM
+    to include "فالو" + "پروفایل" every time.
+    """
+    caption = caption or ""
+    lines = [ln for ln in caption.splitlines() if ln.strip()]
+    if not lines:
+        return "برای درس‌های روزانه فالو کن، لینک در پروفایل."
+    
+    # If already has both markers, keep as-is
+    if CTA_FOLLOW_MARKER in caption and CTA_BIO_MARKER in caption:
+        return caption
+    
+    # Append the standard CTA line (not a verbatim repeat of narration)
+    cta = "برای درس‌های روزانه فالو کن، لینک در پروفایل."
+    if len(lines) < MAX_CAPTION_LINES:
+        return "\n".join(lines + [cta])
+    # If at max lines, replace last line with CTA (last line is usually the CTA anyway)
+    return "\n".join(lines[:-1] + [cta])
 
 
 def hashtag_flags(hashtags: list) -> list[str]:
@@ -382,9 +413,15 @@ def generate_script(
 
     flags = structural_flags(data, hook_type)
 
+    # FR-10: statically inject CTA if missing so the LLM doesn't need to be perfect
+    caption = inject_cta_if_missing(str(data.get("caption_farsi") or ""), str(data.get("script_farsi") or ""))
+    data["caption_farsi"] = caption
+
+    # Remove the CTA-missing flag since we just injected it
+    flags = [f for f in flags if f != "caption-cta-missing"]
+
     # FR-17 TTS-ready gate on the script + caption (ZWNJ / harakat / punctuation).
     script = str(data.get("script_farsi") or "")
-    caption = str(data.get("caption_farsi") or "")
     flags.extend(farsi_norm.validate(script))
     flags.extend(farsi_norm.validate(caption))
 

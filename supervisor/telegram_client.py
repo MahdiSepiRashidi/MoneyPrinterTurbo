@@ -26,6 +26,13 @@ TG_API = "https://api.telegram.org"
 def _load_proxies() -> Optional[dict]:
     """Read ``[proxy]`` from config.toml for Telegram egress (R-7), like buffer.py."""
     try:
+        from supervisor.config import load_supervisor_config
+        cfg = load_supervisor_config()
+        if not cfg.proxy_enabled:
+            return None
+    except Exception:
+        pass
+    try:
         with open("config.toml", "rb") as handle:
             proxy = (tomllib.load(handle).get("proxy") or {})
     except Exception:  # noqa: BLE001 - no proxy configured is fine

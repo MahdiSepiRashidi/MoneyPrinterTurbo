@@ -47,6 +47,9 @@ def _load_config_toml() -> dict:
 
 def _proxies_from_config(cfg: dict) -> dict | None:
     proxy = cfg.get("proxy") or {}
+    sup = cfg.get("supervisor") or {}
+    if not sup.get("proxy_enabled", True):
+        return None
     proxies = {}
     if proxy.get("http"):
         proxies["http"] = proxy["http"]
