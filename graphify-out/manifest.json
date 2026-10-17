@@ -150,10 +150,10 @@
     "semantic_hash": "d87927467a05b7287200de5854360126"
   },
   "app/services/material.py": {
-    "mtime": 1791301731.402275,
-    "seen": 1791752790.8974824,
-    "ast_hash": "cfbe66e7c9da0bf0c74a3fce290c8d29",
-    "semantic_hash": "cfbe66e7c9da0bf0c74a3fce290c8d29"
+    "mtime": 1792080226.5369782,
+    "seen": 1792153724.2441413,
+    "ast_hash": "9ccbc18760e7785bf360456abe126dba",
+    "semantic_hash": ""
   },
   "app/services/material_cache.py": {
     "mtime": 1790714173.372557,
@@ -240,10 +240,10 @@
     "semantic_hash": "5ad042c3b5992894e649ab1b36e26f86"
   },
   "app/services/video.py": {
-    "mtime": 1790714173.378538,
-    "seen": 1791043301.4139566,
-    "ast_hash": "df43438edfb5e885e831174af5157196",
-    "semantic_hash": "df43438edfb5e885e831174af5157196"
+    "mtime": 1792152644.5784254,
+    "seen": 1792153724.2442627,
+    "ast_hash": "ca60ab86619995bf5da9863284ec95ef",
+    "semantic_hash": ""
   },
   "app/services/voice.py": {
     "mtime": 1790862564.034171,
@@ -1266,10 +1266,10 @@
     "semantic_hash": "f439e454950be946371f8bd60d4f2565"
   },
   "supervisor/buffer_poc.py": {
-    "mtime": 1790884823.569813,
-    "seen": 1791752790.9286573,
-    "ast_hash": "10336325e3a120c6c44c7a2df196ab1e",
-    "semantic_hash": "10336325e3a120c6c44c7a2df196ab1e"
+    "mtime": 1792097644.431912,
+    "seen": 1792153724.2444127,
+    "ast_hash": "b961dc5d2339a46c094b43858e26aa61",
+    "semantic_hash": ""
   },
   "supervisor/r10_check.py": {
     "mtime": 1790894314.6773953,
@@ -1284,16 +1284,16 @@
     "semantic_hash": "03b302bcb472d4050974065707fa4132"
   },
   "supervisor/__main__.py": {
-    "mtime": 1792076609.4824946,
-    "seen": 1792077184.7031913,
-    "ast_hash": "37807dce9cf2eccaec2e915a4853a062",
+    "mtime": 1792098534.8944304,
+    "seen": 1792153724.24437,
+    "ast_hash": "1c36cbf77ebc1f76e45c10540bad4339",
     "semantic_hash": ""
   },
   "supervisor/config.py": {
-    "mtime": 1791303837.5630922,
-    "seen": 1791752790.928672,
-    "ast_hash": "c5660579beee1ea62a2fafd88597b150",
-    "semantic_hash": "c5660579beee1ea62a2fafd88597b150"
+    "mtime": 1792107366.4638846,
+    "seen": 1792153724.2444234,
+    "ast_hash": "931f39488043cacfdbf7a67a8f0b25f6",
+    "semantic_hash": ""
   },
   "supervisor/daily.py": {
     "mtime": 1792076918.0472891,
@@ -1320,9 +1320,9 @@
     "semantic_hash": ""
   },
   "supervisor/flow.py": {
-    "mtime": 1792077092.2463324,
-    "seen": 1792077184.7032218,
-    "ast_hash": "c37de00048b4a5a2602d7588c77928ac",
+    "mtime": 1792097584.1395938,
+    "seen": 1792153724.2444391,
+    "ast_hash": "4ac2d9b362747ff52dd9aadbba6fae3a",
     "semantic_hash": ""
   },
   "supervisor/ingest.py": {
@@ -1338,10 +1338,10 @@
     "semantic_hash": "8bb8c98ac5dea94f15f07f76cbb13d8c"
   },
   "supervisor/telegram_client.py": {
-    "mtime": 1791038630.3387933,
-    "seen": 1791752790.9287632,
-    "ast_hash": "e5f8aedde85028d023d2ad7a8e4ceaf8",
-    "semantic_hash": "e5f8aedde85028d023d2ad7a8e4ceaf8"
+    "mtime": 1792097607.4987051,
+    "seen": 1792153724.2445235,
+    "ast_hash": "b04f16cda9fa5d2d14074a5ef650bd27",
+    "semantic_hash": ""
   },
   "supervisor/farsi_norm.py": {
     "mtime": 1791044509.9687734,
@@ -1350,9 +1350,9 @@
     "semantic_hash": "2c0aa2e579c99aa1b5b81f064c959185"
   },
   "supervisor/scriptgen.py": {
-    "mtime": 1792077001.297848,
-    "seen": 1792077184.7032523,
-    "ast_hash": "3439f4e22e2c162deee0cb0f9ff67d7f",
+    "mtime": 1792105754.0976107,
+    "seen": 1792153724.2445014,
+    "ast_hash": "8b06e4c8873b58aaac4a70634dbb58e3",
     "semantic_hash": ""
   },
   "test/resources/farsi/broken_zwnj.txt": {
@@ -1428,10 +1428,10 @@
     "semantic_hash": "c1c3e8ebaba847ba6cee3e751a5928ba"
   },
   "supervisor/clip_rank.py": {
-    "mtime": 1791306982.5631816,
-    "seen": 1791752790.9286647,
-    "ast_hash": "5ced0fff34bd1cfcdde470afa2c930e0",
-    "semantic_hash": "5ced0fff34bd1cfcdde470afa2c930e0"
+    "mtime": 1792079514.4202926,
+    "seen": 1792153724.2444189,
+    "ast_hash": "088bef9c826ab2969e50b8a0551d3f0b",
+    "semantic_hash": ""
   },
   "supervisor/fr8_full.py": {
     "mtime": 1792076973.2467477,
@@ -1578,9 +1578,69 @@
     "semantic_hash": ""
   },
   "supervisor/media_host.py": {
-    "mtime": 1792076450.070344,
-    "seen": 1792077184.7032437,
-    "ast_hash": "4657dd8d2b315136ef35d8f487c4034f",
+    "mtime": 1792108663.198118,
+    "seen": 1792153724.2444856,
+    "ast_hash": "a11e813b84b9654895de834306e092e4",
+    "semantic_hash": ""
+  },
+  "supervisor/telegram_bot.py": {
+    "mtime": 1792105092.3033383,
+    "seen": 1792153724.2445161,
+    "ast_hash": "e7239803d8b7a112718e60e0952b3f6a",
+    "semantic_hash": ""
+  },
+  "test/services/test_instagram_subtitle_style.py": {
+    "mtime": 1792153001.7776706,
+    "seen": 1792153724.2446458,
+    "ast_hash": "2f435c53b0be9c6edd54e3a9ab5bcd90",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/checklists/requirements.md": {
+    "mtime": 1792150343.4254787,
+    "seen": 1792153724.2453785,
+    "ast_hash": "8133896f2c495342236c69bc6776b38b",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/contracts/render-layer.md": {
+    "mtime": 1792151212.2254736,
+    "seen": 1792153724.2453842,
+    "ast_hash": "3b11c9fa26b4648e289aecc445ea7548",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/data-model.md": {
+    "mtime": 1792151184.5775316,
+    "seen": 1792153724.2453895,
+    "ast_hash": "be5513024937944cb007ab2b71c97641",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/plan.md": {
+    "mtime": 1792151109.5311313,
+    "seen": 1792153724.2453945,
+    "ast_hash": "ea393ec822f75261fbf8ac99d2982edf",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/quickstart.md": {
+    "mtime": 1792151237.838818,
+    "seen": 1792153724.2453988,
+    "ast_hash": "6071a818bc6d4fe4dc6eb218a391b9ad",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/research.md": {
+    "mtime": 1792151154.780718,
+    "seen": 1792153724.2454038,
+    "ast_hash": "74bc4d9e1e6c43f83392d0f92f20828a",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/spec.md": {
+    "mtime": 1792150301.557716,
+    "seen": 1792153724.245408,
+    "ast_hash": "7b4c8d5a7764809eb9e68aaff6af3598",
+    "semantic_hash": ""
+  },
+  "specs/002-improve-reel-subtitles/tasks.md": {
+    "mtime": 1792170428.6052125,
+    "seen": 1792170481.2543144,
+    "ast_hash": "09813cbe371d011093dd5161d0f80e3e",
     "semantic_hash": ""
   }
 }

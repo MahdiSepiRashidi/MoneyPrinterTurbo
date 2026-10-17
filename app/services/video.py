@@ -1342,6 +1342,25 @@ def subtitle_font_supports_text(font_path: str, text: str) -> bool:
     return _subtitle_font_supports_sample(font_path, sample)
 
 
+def apply_instagram_subtitle_style(params: VideoParams) -> VideoParams:
+    """
+    9:16 直出 Reel 用固定字幕样式：白字 + 半透明黑圆角底 + 较大字号 + 弹跳入场动画。
+
+    对非 9:16 比例，本函数不应被调用。重复调用幂等：`font_size` 使用
+    `max(current, 80)`，第二次调用不会把已设置的更大字号压回 80。
+    """
+    params.subtitle_enabled = True
+    params.subtitle_position = "custom"
+    params.custom_position = 67.0
+    params.text_fore_color = "#FFFFFF"
+    params.text_background_color = "#000000"
+    params.rounded_subtitle_background = True
+    params.subtitle_animation = "pop_spring"
+    params.font_size = max(params.font_size, 80)
+    logger.info("applying fixed Instagram subtitle style for 9:16 reel")
+    return params
+
+
 def generate_video(
     video_path: str,
     audio_path: str,
@@ -1359,6 +1378,9 @@ def generate_video(
     """
     aspect = VideoAspect(params.video_aspect)
     video_width, video_height = aspect.to_resolution()
+
+    if aspect == VideoAspect.portrait and params.subtitle_enabled:
+        apply_instagram_subtitle_style(params)
 
     logger.info(f"generating video: {video_width} x {video_height}")
     logger.info(f"  ① video: {video_path}")

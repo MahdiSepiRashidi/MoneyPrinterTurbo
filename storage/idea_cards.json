@@ -575,9 +575,9 @@
     "example": "The narrator refuses to perform on demand, asserts his need to recharge, and pivots the conversation by asking the twins to teach him something instead.",
     "lesson": "In social or professional networking, politely refuse low-effort compliance demands to maintain status, and redirect the interaction by offering value or requesting input.",
     "type": "tip",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "run-20261015-6460"
   },
   {
     "id": "296b7088-ec2f-68c7-e2ab-04d58842781e",
@@ -611,9 +611,9 @@
     "example": "Juggler recommended that new practitioners call random numbers or ask strangers for small favors to desensitize themselves to rejection.",
     "lesson": "Deliberately practice social initiation with low-stakes, potentially awkward requests to build the tolerance needed for high-stakes interactions.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "run-20261015-6460"
   },
   {
     "id": "6a784144-4608-e9d3-49ee-29a547490de7",
@@ -671,9 +671,9 @@
     "example": "Using a simple, mundane opener like 'How are you?' instead of trying to devise a clever or perfect line.",
     "lesson": "Abandon the pursuit of a 'perfect' opening line; use simple, common phrases to reduce performance anxiety.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "run-20261015-6460"
   },
   {
     "id": "bdd4ef92-9c07-ac08-913a-409eb5174b81",
@@ -707,9 +707,9 @@
     "example": "When the woman challenges a claim about personality analysis, the narrator agrees with her assessment (“Crazy bullshit”) and shares his own vulnerability (“I’m high maintenance”), allowing the conversation to flow naturally rather than just dominating it.",
     "lesson": "Be open to having your ideas challenged and to sharing personal vulnerabilities to maintain a balanced and reciprocal connection.",
     "type": "insight",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "run-20261015-6460"
   },
   {
     "id": "fd40284d-9b3d-38fe-37e2-d5f224b05072",
@@ -731,9 +731,9 @@
     "example": "By labeling a resistant person as 'feisty' instead of 'bitchy,' Style turned a potential conflict into a social challenge he could enjoy.",
     "lesson": "When interacting with difficult people, reframe their negative traits (e.g., aggression, skepticism) as positive energies (e.g., passion, critical thinking) to maintain a positive mindset and approach.",
     "type": "insight",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "used",
+    "picked_date": "2026-10-16",
+    "run_id": "run-20261016-6041"
   },
   {
     "id": "ece001af-7192-1b67-70bb-78c53359700e",
@@ -923,9 +923,9 @@
     "example": "Heidi Fleiss successfully engages with groups of women without hesitation, demonstrating boldness in the field.",
     "lesson": "Overcome approach anxiety by prioritizing action over perfection; the ability to initiate contact without fear is a foundational social skill.",
     "type": "principle",
-    "status": "unused",
-    "picked_date": null,
-    "run_id": null
+    "status": "picked",
+    "picked_date": "2026-10-15",
+    "run_id": "run-20261015-6460"
   },
   {
     "id": "a2018187-7bd1-37a8-a669-e73f83cded75",

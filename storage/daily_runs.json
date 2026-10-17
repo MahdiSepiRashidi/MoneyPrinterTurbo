@@ -466,6 +466,43 @@
     "last_error": null
   },
   {
+    "run_id": "run-20261015-6460",
+    "date_tehran": "2026-10-15",
+    "candidate_card_ids": [
+      "c5fe5f93-0ac1-23e8-0464-1687a41e9212",
+      "c48dda74-61ab-e7a9-e3bc-d4bcf45a68d8",
+      "d29604ca-e975-2be1-0654-334626ca9413",
+      "fff58493-9cc8-a965-bec7-835c47c3d631",
+      "ffc6ca0b-90e8-9797-c8f9-553e60a92652"
+    ],
+    "picked_card_id": null,
+    "picked_by": null,
+    "hook_type": null,
+    "script_status": "pending",
+    "script_farsi": null,
+    "narration_file": null,
+    "video_file": null,
+    "bgm_file": null,
+    "bgm_track_id": null,
+    "clip_terms": [],
+    "clip_materials": [],
+    "caption": null,
+    "hashtags": [],
+    "post_status": "not_scheduled",
+    "scheduled_time_tehran": null,
+    "buffer_post_id": null,
+    "validation_failed": false,
+    "validation_flags": [],
+    "operator_retry_count": 0,
+    "auto_retry_done": false,
+    "checkpoint": "cards_picked",
+    "retry_count": 0,
+    "rewrite_count": 0,
+    "last_error": null,
+    "tts_model_used": null,
+    "tts_models_tried": []
+  },
+  {
     "run_id": "full-90e091d5",
     "date_tehran": "2026-10-15",
     "candidate_card_ids": [
@@ -478,10 +515,131 @@
     "script_farsi": "می‌دونی، یه آماری هست که نشون میده کلی از آدم‌ها وقتی توی یه رابطه یا قرارِ مهم، ساعت‌ها وقت می‌ذارن و حس می‌کنن همه‌چیز عالی پیش رفته، یهو توی دقیقه‌ی آخر با یه غافلگیری عجیب همه‌چیز خراب می‌شه. فکر می‌کنن چون تا اینجا اومدن، دیگه کار تمومه و جزئیات مهم رو گم می‌کنن. داستان از این قراره که حسِ پیشرفتِ موقت، چشم ما رو رو خیلی چیزای ساده اما حیاتی می‌بنده. مثلاً طرف هفت ساعت تمام روی ارتباط وقت می‌ذاره، همه‌چیز رو بی‌نقص پیش می‌بره، اما توی قدم آخر، به خاطر بی‌توجهی به پایه‌ای‌ترین اصولِ معاشرت و احترام، کل اون حس خوب رو از بین می‌بره. مشکل اینجاست که ما گولِ ظاهرِ قضایا رو می‌خوریم و یادمون می‌ره کیفیتِ واقعیِ ارتباط توی تک‌تک لحظه‌ها شکل می‌گیره، نه فقط اونجایی که فکر می‌کنیم برنده شدیم. حواست باشه، مهارت‌های ارتباطی یعنی همین؛ یعنی توی اوج هیجان هم حواست به جزئیات واقعی بمونه و برای نتیجه‌گیریِ عجولانه عجله نکنی. یادگیریِ ارتباط درست، شبیه یه پازله که هیچ تیکه‌ش رو نباید نادیده بگیری. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
     "narration_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-full-90e091d5\\audio.mp3",
     "video_file": null,
-    "bgm_file": null,
-    "bgm_track_id": null,
-    "clip_terms": [],
-    "clip_materials": [],
+    "bgm_file": "C:\\Projects\\MoneyPrinterTurbo\\resource\\songs\\output028.mp3",
+    "bgm_track_id": "builtin:output028.mp3",
+    "clip_terms": [
+      "unfinished puzzle",
+      "missing detail",
+      "flawed blueprint",
+      "broken mechanism",
+      "blind spot"
+    ],
+    "clip_materials": [
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-66fbce43d32c7d4e3da2b0566b09da4f.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "349471",
+          "downloads": null,
+          "search_term": "missing detail",
+          "source_page": "https://pixabay.com/videos/id-349471/",
+          "creator": {
+            "id": "5871510",
+            "name": "doktorkleinmusic"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3862
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-55560bd65190fbb8e959e4c090571f9e.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "225415",
+          "downloads": null,
+          "search_term": "blind spot",
+          "source_page": "https://pixabay.com/videos/id-225415/",
+          "creator": {
+            "id": "17025299",
+            "name": "AttilaPergel"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3840
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-edf9726eae5f2582af4b58649f0b10e9.mp4",
+        "duration": 14,
+        "source_info": {
+          "asset_id": "213101",
+          "downloads": null,
+          "search_term": "blind spot",
+          "source_page": "https://pixabay.com/videos/id-213101/",
+          "creator": {
+            "id": "43413641",
+            "name": "43413641"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 4096
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-7f867c3ebc8060bf58c31c53311e4bc8.mp4",
+        "duration": 19,
+        "source_info": {
+          "asset_id": "348676",
+          "downloads": null,
+          "search_term": "blind spot",
+          "source_page": "https://pixabay.com/videos/id-348676/",
+          "creator": {
+            "id": "23340895",
+            "name": "ornanvelazquez"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1905
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-a6813c1b918de02d95a1bb5341d169de.mp4",
+        "duration": 29,
+        "source_info": {
+          "asset_id": "284629",
+          "downloads": null,
+          "search_term": "blind spot",
+          "source_page": "https://pixabay.com/videos/id-284629/",
+          "creator": {
+            "id": "87167",
+            "name": "fotoblend"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1440,
+            "height": 1853
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-b1ec877e6a2cac9f15223060c6dccb07.mp4",
+        "duration": 33,
+        "source_info": {
+          "asset_id": "292428",
+          "downloads": null,
+          "search_term": "blind spot",
+          "source_page": "https://pixabay.com/videos/id-292428/",
+          "creator": {
+            "id": "12531001",
+            "name": "xat-ch"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3840
+          }
+        }
+      }
+    ],
     "caption": "تله‌ی پیشرفتِ موقت توی رابطه؛ حواست به جزئیات باشه.",
     "hashtags": [
       "#مهارت‌های_ارتباطی",
@@ -496,10 +654,10 @@
     "validation_flags": [],
     "operator_retry_count": 0,
     "auto_retry_done": false,
-    "checkpoint": "script_approved",
-    "retry_count": 0,
+    "checkpoint": "posting",
+    "retry_count": 1,
     "rewrite_count": 0,
-    "last_error": null,
+    "last_error": "no built video for run (video_built checkpoint not reached)",
     "tts_model_used": "gemini-3.8-flash-lite-tts",
     "tts_models_tried": [
       "gemini-3.8-flash-lite-tts"
@@ -518,10 +676,168 @@
     "script_farsi": "می‌دونی، نود درصد آدما وقتی یه قرار یا یه ارتباط ساده طبق میلشون پیش نمی‌ره، سریع تقصیر رو می‌ندازن گردن اون یکی و می‌گن فلانی سرد بود یا جنبه نداشت. ولی این کار فقط یه فرار بزرگ از یادگیریه. وقتی می‌پذیری که مشکل از خودت بوده، قضیه کاملاً فرق می‌کنه. فرض کن یه مکالمه‌ی دوستانه اون‌طوری که می‌خواستی پیش نرفته؛ اگه به جای غر زدن، دقیقاً بشینی و کلماتی رو که گفتی، لحن صدات و زمان‌بندی حرف‌هات رو مرور کنی، یه کلید طلایی پیدا می‌کنی. این همون نقطه‌ایه که رشد واقعی شروع می‌شه. تو می‌فهمی کجا زاویه‌ی نگاهت اشتباه بوده یا کجای کار خیلی سریع جلو رفتی. این کار اصلاً به معنی سرزنش کردن خودت نیست، بلکه یعنی داری مهارت‌های ارتباطیت رو مثل یه ورزشکار حرفه‌ای آنالیز می‌کنی تا برای بار بعدی آماده‌تر باشی. سرزنش کردن بقیه، تو رو تو همون نقطه‌ای که هستی نگه می‌داره، اما بررسی دقیق رفتارت، قدرت انتخاب بهت می‌دی و کمکت می‌کنه دفعه‌ی بعد خیلی طبیعی‌تر و عمیق‌تر ارتباط بسازی. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
     "narration_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-full-3a74fa49\\audio.mp3",
     "video_file": null,
-    "bgm_file": null,
-    "bgm_track_id": null,
-    "clip_terms": [],
-    "clip_materials": [],
+    "bgm_file": "C:\\Projects\\MoneyPrinterTurbo\\resource\\songs\\output028.mp3",
+    "bgm_track_id": "builtin:output028.mp3",
+    "clip_terms": [
+      "reflection mirror",
+      "frustrated person",
+      "communication analysis",
+      "self reflection"
+    ],
+    "clip_materials": [
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-34f5ac446867a6f13930a16a97bcf7fb.mp4",
+        "duration": 20,
+        "source_info": {
+          "asset_id": "233380",
+          "downloads": null,
+          "search_term": "communication analysis",
+          "source_page": "https://pixabay.com/videos/id-233380/",
+          "creator": {
+            "id": "46044311",
+            "name": "Yasir1120"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-c917722667d27e5a2b5e79e446d9a718.mp4",
+        "duration": 20,
+        "source_info": {
+          "asset_id": "311938",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-311938/",
+          "creator": {
+            "id": "52253391",
+            "name": "Solarselle77"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 2858
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-e255b77d3ed539f62f0e96584144bd1d.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "380917",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-380917/",
+          "creator": {
+            "id": "46319105",
+            "name": "JM_Graphics_Pro"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-3cc66b46ae4bdcc3213705c7c5a609e0.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "349309",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-349309/",
+          "creator": {
+            "id": "54307928",
+            "name": "MoonpetalMedia"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-f1b9a5eefe8f6614fa792ebf4de21417.mp4",
+        "duration": 20,
+        "source_info": {
+          "asset_id": "149944",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-149944/",
+          "creator": {
+            "id": "8561210",
+            "name": "Roneres"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-d51bb5f5b1e2da595f9f023d4152e8d0.mp4",
+        "duration": 30,
+        "source_info": {
+          "asset_id": "150959",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-150959/",
+          "creator": {
+            "id": "10047959",
+            "name": "Eartvideos"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3840
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-303a6c1f1869944cc69da7b179bed5aa.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "283431",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-283431/",
+          "creator": {
+            "id": "4749850",
+            "name": "Kanenori"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3840
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-45499dd8cbb42131e5275c6dfde08dca.mp4",
+        "duration": 10,
+        "source_info": {
+          "asset_id": "213041",
+          "downloads": null,
+          "search_term": "self reflection",
+          "source_page": "https://pixabay.com/videos/id-213041/",
+          "creator": {
+            "id": "36311710",
+            "name": "Mujibarsk_786"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      }
+    ],
     "caption": "به جای سرزنش بقیه، رفتارت رو آنالیز کن تا رشد کنی.",
     "hashtags": [
       "#رابطه‌سازی",
@@ -536,8 +852,191 @@
     "validation_flags": [],
     "operator_retry_count": 0,
     "auto_retry_done": false,
-    "checkpoint": "script_approved",
-    "retry_count": 0,
+    "checkpoint": "posting",
+    "retry_count": 1,
+    "rewrite_count": 0,
+    "last_error": "no built video for run (video_built checkpoint not reached)",
+    "tts_model_used": "gemini-3.8-flash-lite-tts",
+    "tts_models_tried": [
+      "gemini-3.8-flash-lite-tts"
+    ]
+  },
+  {
+    "run_id": "run-20261016-6041",
+    "date_tehran": "2026-10-16",
+    "candidate_card_ids": [
+      "12c46f7d-104d-0587-4655-c2a02b250e87",
+      "cc99ca72-e859-7613-0f9a-82edbc3b454a",
+      "b78c34be-e5d6-51b2-f28b-191c6acd2aa4",
+      "e70a7be3-000c-de8a-4539-585bfced14f3",
+      "06a8124d-caf0-d527-af26-ef15958b44ad"
+    ],
+    "picked_card_id": "12c46f7d-104d-0587-4655-c2a02b250e87",
+    "picked_by": "operator",
+    "hook_type": "story",
+    "script_status": "approved",
+    "script_farsi": "توی کتاب بازی، نویسنده تعریف می‌کرد که چطور اولش فکر می‌کرد با آدم‌های سرسخت و کلافه‌کننده باید بجنگه تا تسلیمشن کنه. اما بعدش فهمید مشکل از اونا نیست، مشکل از زاویه‌ی دید خودش بود. اون به جای اینکه طرف مقابل رو آدمِ غرغرو و لجوج ببینه، اسمشون رو گذاشت پرانرژی و سرزنده. همین تغییر کلمه، همه‌چیز رو زیرورو کرد. وقتی کسی جلوت مقاومت می‌کنه، معمولاً گارد می‌گیره چون حس می‌کنه قراره بازنده بشه یا داری بهش فشار میاری. تو لازم نیست باهاش بجنگی یا تلاش کنی شکستش بدی. کافیه اون مقاومت رو به حساب یه چالش جذاب بذاری، نه یه مانع کلافه‌کننده. وقتی نگاهت این‌طوری بشه، لحن صدات تغییر می‌کنه، لبخندت طبیعی‌تر می‌شه و طرف مقابل هم حس می‌کنه چقدر کنار تو بهش خوش می‌گذره. ارتباط سالم یعنی همین؛ پیدا کردن راهی برای خندیدن و لذت بردن در کنار هم، نه مچ‌گیری و اثبات حرف خودت. وقتی یاد می‌گیری به جای جبهه‌گیری، با موقعیت‌ها بازی کنی، روابطت خودبه‌خود راحت‌تر و صمیمی‌تر می‌شن. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
+    "narration_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-run-20261016-6041\\audio.mp3",
+    "video_file": "C:\\Projects\\MoneyPrinterTurbo\\storage\\tasks\\sup-run-20261016-6041\\final-1.mp4",
+    "bgm_file": "C:\\Projects\\MoneyPrinterTurbo\\resource\\songs\\output029.mp3",
+    "bgm_track_id": "builtin:output029.mp3",
+    "clip_terms": [
+      "Difficult conversation",
+      "Office argument",
+      "Smiling colleagues",
+      "Professional handshake"
+    ],
+    "clip_materials": [
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-6ae4b565ed67fee718b2a245ffaa8121.mp4",
+        "duration": 12,
+        "source_info": {
+          "asset_id": "233398",
+          "downloads": null,
+          "search_term": "Difficult conversation",
+          "source_page": "https://pixabay.com/videos/id-233398/",
+          "creator": {
+            "id": "46044311",
+            "name": "Yasir1120"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 3840
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-98974ad1b205144cf6fd931796f7ae73.mp4",
+        "duration": 10,
+        "source_info": {
+          "asset_id": "185341",
+          "downloads": null,
+          "search_term": "Office argument",
+          "source_page": "https://pixabay.com/videos/id-185341/",
+          "creator": {
+            "id": "23606303",
+            "name": "KM007_"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1440,
+            "height": 2559
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-9a108d984f9d3efbfd845af72f15a94d.mp4",
+        "duration": 56,
+        "source_info": {
+          "asset_id": "251589",
+          "downloads": null,
+          "search_term": "Smiling colleagues",
+          "source_page": "https://pixabay.com/videos/id-251589/",
+          "creator": {
+            "id": "36275440",
+            "name": "xBriantcx"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 2160,
+            "height": 4096
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-474a0eeda16bb7bc1921a90806d7ee2b.mp4",
+        "duration": 5,
+        "source_info": {
+          "asset_id": "279397",
+          "downloads": null,
+          "search_term": "Smiling colleagues",
+          "source_page": "https://pixabay.com/videos/id-279397/",
+          "creator": {
+            "id": "32369",
+            "name": "fbartondavis"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1468
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-4d34acba566c26afde565c5ae55ad33f.mp4",
+        "duration": 8,
+        "source_info": {
+          "asset_id": "251587",
+          "downloads": null,
+          "search_term": "Professional handshake",
+          "source_page": "https://pixabay.com/videos/id-251587/",
+          "creator": {
+            "id": "36275440",
+            "name": "xBriantcx"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-7358caa5940a0da89424dd3a08a5c14d.mp4",
+        "duration": 5,
+        "source_info": {
+          "asset_id": "381344",
+          "downloads": null,
+          "search_term": "Difficult conversation",
+          "source_page": "https://pixabay.com/videos/id-381344/",
+          "creator": {
+            "id": "17475707",
+            "name": "flutie8211"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      },
+      {
+        "url": "C:\\Projects\\MoneyPrinterTurbo\\storage\\local_videos/vid-fc231049f5031056ad8b299d5c14961e.mp4",
+        "duration": 13,
+        "source_info": {
+          "asset_id": "234920",
+          "downloads": null,
+          "search_term": "Professional handshake",
+          "source_page": "https://pixabay.com/videos/id-234920/",
+          "creator": {
+            "id": "36275440",
+            "name": "xBriantcx"
+          },
+          "rendition": {
+            "id": "large",
+            "width": 1080,
+            "height": 1920
+          }
+        }
+      }
+    ],
+    "caption": "نگاهت رو عوض کن تا آدم‌ها با میل خودشون بهورت نزدیک بشن. برای درس‌های روزانه فالو کن، لینک در پروفایل.",
+    "hashtags": [
+      "#رابطه‌سازی",
+      "#مهارت‌های_اجتماعی",
+      "#مکتب_جاذبه",
+      "#ارتباط_موثر"
+    ],
+    "post_status": "posted",
+    "scheduled_time_tehran": "2026-10-16T03:31:13.604661+03:30",
+    "buffer_post_id": "6ad16940a82f34dbe139d7a8",
+    "validation_failed": false,
+    "validation_flags": [],
+    "operator_retry_count": 1,
+    "auto_retry_done": false,
+    "checkpoint": "posted",
+    "retry_count": 5,
     "rewrite_count": 0,
     "last_error": null,
     "tts_model_used": "gemini-3.8-flash-lite-tts",
