@@ -42,14 +42,47 @@ from supervisor.store import ClipUsageStore, DailyRun, DailyRunStore, IdeaCardSt
 
 MIN_CLIP_DURATION = 5
 DEFAULT_CLIP_COUNT = 18  # ~60-90s of reel at MPT's default 5s clip duration
+# Pool-size guard: when the *primary* scene terms leave fewer than this many
+# distinct candidates, the reel is starved of footage and we top up with a
+# broad concrete search set. Set to 3 so a normal search result (4-6 clips
+# per term) is left untouched — the guard only fires when the scene genuinely
+# under-matched the catalog (e.g. an abstract term that returns 0-2).
+MIN_POOL_SIZE = 3
 
-# Spec §6 D prompt contracts (verbatim, no few-shot).
+# Concrete, source-friendly single-subject phrases used to top up a thin pool.
+# Kept deliberately broad (people / places / hands / objects) so they match
+# nearly any reel scene. Only searched when the LLM terms leave a pool smaller
+# than MIN_POOL_SIZE; never a substitute for a good term set.
+FALLBACK_SEARCH_TERMS = [
+    "person smiling",
+    "city street",
+    "group of friends",
+    "hands typing",
+    "person walking",
+    "office worker",
+    "person thinking",
+    "nature landscape",
+]
+
+# Spec §6 D prompt contracts. The term prompt is tuned for stock-footage
+# keyword matching: concrete, single-subject, visually filmable phrases that
+# return real results. Abstract or compound terms (e.g. "social anxiety",
+# "crowd of people") return 0-1 clips on Pixabay; simple concrete subjects
+# ("person smiling", "city street", "group of friends") return 2-6.
 TERM_SYSTEM = (
-    "List 3-6 short English stock-footage search phrases that match this scene. "
-    "Keep each phrase to 1-2 words (single nouns or noun + one adjective); "
-    "stock-footage search engines match simple keywords far better than long "
-    "descriptions. Use concrete, visually findable subjects, not abstract "
-    "concepts. JSON array of strings only."
+    "List 6-8 short English stock-footage search phrases that match this scene.\n"
+    "Rules:\n"
+    "- Each phrase must be a CONCRETE, visually filmable subject: a person doing "
+    "something, an object, a place, or a crowd. Examples: 'person smiling', "
+    "'city street', 'hands typing', 'group of friends', 'office worker'.\n"
+    "- NEVER use abstract or emotional-only words alone ('anxiety', 'success', "
+    "'freedom', 'stress'). Instead name the concrete visual that expresses it "
+    "(for social anxiety: 'person avoiding eye contact', 'crowd of people').\n"
+    "- Prefer simple singular nouns over multi-word compounds; 'crowd' matches "
+    "better than 'crowd of people'.\n"
+    "- Give enough distinct concrete angles to cover the scene, because stock "
+    "engines return few results per term; more distinct terms = better coverage.\n"
+    "JSON array of strings only."
 )
 RANK_SYSTEM = (
     "Rank these stock clips against the scene terms. Reply with a JSON array of "
@@ -168,10 +201,19 @@ def rank_clips(
     seen: set[str] = set()
     valid: list[str] = []
     for row in raw:
-        # Pexels asset ids are ints; the LLM may return them as numbers or strings.
-        if isinstance(row, bool):
+        # Pexels/Pixabay asset ids are ints; the LLM may return them as numbers,
+        # strings, or wrapped in {"asset_id": ...} objects. Accept all three
+        # forms so a well-formed ranking that just wraps ids is not silently
+        # dropped (which would force the keyword-match fallback).
+        if isinstance(row, dict):
+            asset_id = row.get("asset_id")
+            if asset_id is None:
+                continue
+        elif isinstance(row, bool):
             continue
-        asset_id = str(row).strip()
+        else:
+            asset_id = row
+        asset_id = str(asset_id).strip()
         if not asset_id or asset_id in seen:
             continue
         if asset_id in known:
@@ -181,7 +223,8 @@ def rank_clips(
             break
     if not valid:
         raise ClipRankError(
-            "LLM clip ranking returned no usable asset ids (JSON array of ids expected)"
+            "LLM clip ranking returned no usable asset ids "
+            "(JSON array of ids, or of {\"asset_id\": ...} objects, expected)"
         )
     return valid
 
@@ -334,9 +377,19 @@ def select_clips(
     download_fn: Optional[Callable] = None,
     material_factory: Optional[Callable] = None,
     clip_count: int = DEFAULT_CLIP_COUNT,
+    top_up_min: int = MIN_POOL_SIZE,
 ) -> ClipSelection:
     """FR-8 entry point: terms -> search -> dedup/staple filter -> LLM rank
-    (keyword-match fallback) -> local download -> clip_usage.json log."""
+    (keyword-match fallback) -> local download -> clip_usage.json log.
+
+    ``top_up_min`` sets the pool-size floor for the thin-pool top-up guard:
+    when the primary scene terms leave fewer than ``top_up_min`` distinct
+    candidates, the broad concrete ``FALLBACK_SEARCH_TERMS`` set is searched
+    (incrementally, up to the floor) so the reel is not starved of footage.
+    ``make_clips_stage`` always passes the default floor; tests that mock the
+    search to return a fixed small pool can pass ``top_up_min=0`` to keep the
+    top-up from firing.
+    """
     search = search_fn or (
         lambda term: default_search(
             term, MIN_CLIP_DURATION, getattr(cfg, "clip_source", "pexels")
@@ -367,6 +420,31 @@ def select_clips(
         except Exception as exc:  # noqa: BLE001 - surface as a day-level failure
             raise ClipRankError(f"pexels video search failed for term {term!r}: {exc}") from exc
         materials.extend(found or [])
+
+    # Step 2b: pool-size guard. If the scene terms leave too few distinct
+    # candidates, the reel is starved of footage. Top up with a broad concrete
+    # search set, incrementally, stopping as soon as the candidate pool
+    # reaches the floor. The LLM terms stay authoritative for ordering; the
+    # top-up only widens the candidate pool.
+    primary_pool = candidates_from_materials(materials)
+    if top_up_min and len(primary_pool) < top_up_min:
+        top_up = [t for t in FALLBACK_SEARCH_TERMS if t not in terms]
+        extra: list = []
+        for term in top_up:
+            if len(candidates_from_materials(list(materials) + extra)) >= top_up_min:
+                break
+            try:
+                found = search(term) or []
+            except Exception as exc:  # noqa: BLE001 - a failing top-up never blocks
+                logger.warning("FR-8: top-up search failed for term {}: {}", term, exc)
+                continue
+            extra.extend(found)
+        if extra:
+            logger.info(
+                "FR-8: thin pool ({}) below floor ({}); topped up with {} term(s)",
+                len(primary_pool), top_up_min, len(extra),
+            )
+            materials = list(materials) + extra
 
     # Step 3: 30-day dedup + staple suppression (enforced in every path).
     candidates = filter_candidates(
@@ -474,6 +552,7 @@ def make_clips_stage(
     llm_fn: Optional[Callable[[str, str], str]] = None,
     material_factory: Optional[Callable] = None,
     clip_count: int = DEFAULT_CLIP_COUNT,
+    top_up_min: int = MIN_POOL_SIZE,
 ) -> "Stage":
     """FR-8 stage: the day's clip selection inside the FR-13 engine.
 
@@ -516,6 +595,7 @@ def make_clips_stage(
             download_fn=download_fn,
             material_factory=material_factory,
             clip_count=clip_count,
+            top_up_min=top_up_min,
         )
 
         run.clip_terms = list(selection.terms)

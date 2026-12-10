@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph Ingest["1. Idea Generation (one-time)"]
+        BOOK["Book / PDF"] --> CHUNK["Chunk + overlap"]
+        CHUNK --> EXTRACT["LLM card extraction + validation"]
+        EXTRACT --> CARDS[("Idea cards (JSON store)")]
+    end
+
+    subgraph Daily["2. Daily Orchestration (Tehran time)"]
+        PICK["08:00 pick job"] --> SHORTLIST["5 candidate ideas"]
+        SHORTLIST --> TG["Telegram shortlist"]
+        TG --> OP["Operator picks 1-5"]
+        DEADLINE["Pick deadline fallback"] -.-> LOCK
+        OP --> LOCK["Lock pick -> DailyRun"]
+    end
+
+    subgraph Pipeline["3. Production pipeline (retry + checkpoint per stage)"]
+        SCRIPT["Script stage: LLM + validate"] --> APPROVE{"Auto-valid?"}
+        APPROVE -->|ok| TTS["TTS stage: Farsi voiceover + duration gate"]
+        TTS --> CLIPS["Clips stage: terms -> search -> rank"]
+        CLIPS --> VIDEO["Video stage: 9:16 + subtitles + BGM"]
+    end
+
+    subgraph Post["4. Publish"]
+        HOST["Host MP4 (Cloudinary/R2)"] --> BUFFER["Buffer API -> Instagram Reel"]
+        BUFFER --> SENT["Poll until 'sent'"]
+    end
+
+    CARDS --> PICK
+    LOCK --> SCRIPT
+    VIDEO --> HOST
+    SENT -.-> TG
+
+    subgraph Engine["Shared engine (MoneyPrinterTurbo)"]
+        MPT["TTS providers - material search - subtitle - moviepy render"]
+    end
+    TTS -.-> MPT
+    CLIPS -.-> MPT
+    VIDEO -.-> MPT

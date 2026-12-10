@@ -1,0 +1,28 @@
+flowchart LR
+    subgraph Reliability["Self-healing execution (per stage)"]
+        A["Run stage"] --> B{"Success?"}
+        B -->|yes| C["Advance checkpoint"]
+        B -->|"no (attempt less than 3)"| D["Backoff 30s / 2m / 10m"] --> A
+        B -->|"no (attempt = 3)"| E{"LLM stage?"}
+        E -->|yes| F["Try fallback model"] --> B
+        E -->|no| G["Record error + retry_count"]
+        G --> H{"Past post deadline?"}
+        H -->|no| I["Stay; resumable"]
+        H -->|yes| J["Telegram day-missed alert"]
+    end
+
+    subgraph State["Persisted state (atomic, file-locked JSON)"]
+        S1[("DailyRun\ncheckpoint + errors")]
+        S2[("IdeaCard pool\nused / unused")]
+        S3[("Usage logs\nclips / hooks / music")]
+    end
+    C --> S1
+    I --> S1
+    A -.-> S2
+    A -.-> S3
+
+    subgraph Recovery["Recovery paths"]
+        R1["resume run_id"] --> A
+        R2["retry / miss-day"] --> A
+        R3["ack-post (manual fallback)"] --> A
+    end

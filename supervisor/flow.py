@@ -812,6 +812,21 @@ def make_script_stage(
     active_store = store or DailyRunStore()
 
     def run_stage(run: DailyRun) -> None:
+        # The in-memory ``run`` can be a stale snapshot: a concurrent FR-2
+        # operator pick, FR-3 fallback pick (scheduler thread), or an
+        # ``approve`` event may have advanced the persisted run after this
+        # pipeline loaded it. Re-read the pick/gate state from the store so a
+        # fresh pick is visible to every attempt; otherwise the stage loops
+        # against a run that no longer reflects the pick ("no picked card to
+        # script" even though the fallback just picked it).
+        if active_store is not None:
+            fresh = active_store.get_run(run.run_id)
+            if fresh is not None:
+                run.picked_card_id = fresh.picked_card_id
+                run.picked_by = fresh.picked_by
+                run.validation_failed = fresh.validation_failed
+                run.validation_flags = fresh.validation_flags
+                run.checkpoint = fresh.checkpoint
         # Resume safety: once validated/approved the stage is a no-op.
         if checkpoint_index(run.checkpoint) >= APPROVAL_INDEX:
             if not run.validation_failed:

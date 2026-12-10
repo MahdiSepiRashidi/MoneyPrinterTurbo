@@ -282,6 +282,17 @@ def run_deadline_job(
         f"⏰ مهلت انتخاب امروز گذشت؛ کارت شماره {index} "
         f"به‌طور خودکار انتخاب شد."
     )
+
+    # FR-3 "proceeding to FR-4": the fallback pick is now persisted, so drive
+    # the script stage (and the rest of the pipeline) to actually generate the
+    # reel. Without this, the log above is misleading — nothing else resumes
+    # the run, so a stale on-start resume is the only thing that attempts the
+    # script, against a run snapshot that predates this pick.
+    # Lazy import: supervisor.flow imports supervisor.daily at module load,
+    # so a top-level import here would be circular.
+    from supervisor.flow import resume_run
+    resume_run(run.run_id, store=store)
+
     return run
 
 

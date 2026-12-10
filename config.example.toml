@@ -849,6 +849,6 @@ telegram_chat_id = ""
 # connect directly and ignore the [proxy] section of config.toml. Set it to
 # false on a machine that has direct outbound access (or whose SOCKS relay is
 # down), true when the relay is needed. Default true preserves the relayed path.
-proxy_enabled = true
+proxy_enabled = false
 
 

@@ -50,17 +50,25 @@ def cmd_serve(args: argparse.Namespace) -> int:
     register_pick_job(scheduler)
     register_deadline_job(scheduler)
     register_script_deadline_job(scheduler)
+
+    # FR-15: full long-poll command bot (retry/miss-day/ack-post/resume/...).
+    # Start the bot before the scheduler so operator commands are accepted even
+    # while the on-start resume below is still driving today's pipeline.
+    from supervisor.telegram_bot import start_bot
+    import threading
+    bot_thread = threading.Thread(target=start_bot, daemon=True)
+    bot_thread.start()
+
+    # Start the scheduler BEFORE the on-start resume: the FR-3 deadline job
+    # (fallback pick when the operator hasn't replied) must be able to fire on
+    # its own thread and resolve a no-pick run while the resume is in flight.
+    # The script stage re-reads picked_card_id from the store each attempt, so
+    # a fallback pick that lands mid-resume is picked up on the next retry.
     scheduler.start()
     print("Scheduler started; 08:00 Tehran pick job + deadline job registered (FR-2/FR-3).")
 
     # NFR-8 / FR-16: on-start resume of any non-terminal DailyRun.
     _resume_non_terminal_runs(cfg)
-
-    # FR-15: full long-poll command bot (retry/miss-day/ack-post/resume/...).
-    from supervisor.telegram_bot import start_bot
-    import threading
-    bot_thread = threading.Thread(target=start_bot, daemon=True)
-    bot_thread.start()
 
     print("Supervisor started.")
     try:
@@ -91,6 +99,15 @@ def _resume_non_terminal_runs(cfg) -> None:
             continue
         if run.date_tehran != today:
             continue  # not today's run: do not replay a stale day on startup
+        # FR-2/FR-3: a run still awaiting its first pick (cards_picked, no
+        # picked card) is owned by the 08:00 pick job / FR-3 deadline fallback,
+        # not a mid-pipeline resume. Driving it here would spin the whole
+        # FR-13 backoff chain (30/120/600s) on a run that simply hasn't been
+        # picked yet, and race the scheduler's deadline job on the same run.
+        if run.checkpoint == "cards_picked" and not run.picked_card_id:
+            print(f"Awaiting pick for run {run.run_id} (checkpoint={run.checkpoint}); "
+                  "FR-3 deadline job will drive FR-4")
+            continue
         print(f"Resuming non-terminal run: {run.run_id} (checkpoint={run.checkpoint})")
         try:
             result = resume_run(run.run_id, cfg=cfg, store=store)

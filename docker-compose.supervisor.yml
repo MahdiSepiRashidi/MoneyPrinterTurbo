@@ -1,0 +1,51 @@
+# FR-016 / T063: docker-compose for the IG Reel Agent daily supervisor.
+#
+# The supervisor is a single long-lived process:
+#   - scheduler (APScheduler, daily 08:00 Tehran tick)
+#   - Telegram bot (operator surface: card shortlist, retry/miss-day, ack-post)
+#   - on-start resume of any non-terminal DailyRun (NFR-8)
+#
+# No Streamlit webui port is needed — the operator interacts via Telegram.
+#
+# Usage:
+#   1. Copy config.example.toml to config.toml and fill in the [supervisor]
+#      keys: telegram_bot_token, telegram_chat_id, buffer_api_key, and the
+#      [app] keys (pexels_api_keys, gemini_api_key, etc.).
+#   2. docker compose -f docker-compose.supervisor.yml up -d
+#   3. docker compose -f docker-compose.supervisor.yml logs -f
+#
+# Volumes:
+#   - ./config.toml  — mounted read-only into the container at
+#                      /MoneyPrinterTurbo/config.toml
+#   - ./storage/     — mounted at /MoneyPrinterTurbo/storage; holds all
+#                      supervisor JSON state (daily_runs.json, idea_cards.json,
+#                      music_usage.json, clip_usage.json, hook_rotation.json,
+#                      bgm/, reels/). The container runs as UID 1000; the host
+#                      storage/ dir should be chowned to UID 1000 on Linux
+#                      (on Windows/macOS this is handled by Docker Desktop's
+#                      file-share layer).
+#
+# GPU:
+#   No GPU reservation is included. The default libx264 encoder works on CPU.
+#   If you need h264_nvenc, add a deploy.resources block similar to
+#   docker-compose.gpu.yml and switch the encoder in config.toml.
+
+x-common-volumes: &common-volumes
+  - ./config.toml:/MoneyPrinterTurbo/config.toml:ro
+  - ./storage:/MoneyPrinterTurbo/storage
+
+services:
+  supervisor:
+    build:
+      context: .
+      dockerfile: Dockerfile.supervisor
+    image: ig-reel-supervisor
+    container_name: "moneyprinterturbo-supervisor"
+    environment:
+      # The image already sets TZ=Asia/Tehran; this is a no-op but documents
+      # the intent. Remove if you deploy with a different timezone.
+      TZ: "Asia/Tehran"
+    volumes: *common-volumes
+    restart: always
+    # No ports published: the supervisor talks to Buffer and Telegram via
+    # outbound HTTPS; it does not listen on any port.

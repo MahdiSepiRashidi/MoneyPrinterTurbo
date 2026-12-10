@@ -1,0 +1,27 @@
+sequenceDiagram
+    participant OP as Operator (Telegram)
+    participant SCH as Scheduler
+    participant FLOW as Flow Engine
+    participant LLM as LLM / TTS
+    participant MPT as Video Engine
+    participant BUF as Buffer
+
+    SCH->>OP: 08:00 shortlist of 5 ideas
+    OP->>SCH: picks idea 1-5
+    Note over SCH: deadline fallback picks if no reply
+    SCH->>FLOW: lock pick -> DailyRun
+    FLOW->>LLM: generate Farsi script
+    LLM-->>FLOW: script + caption + hashtags
+    alt script invalid
+        FLOW-->>OP: reason + retry / miss-day options
+    else script valid
+        FLOW->>LLM: synthesize voiceover
+        LLM-->>FLOW: audio (duration gate 60-90s)
+        FLOW->>LLM: derive + rank footage terms
+        FLOW->>MPT: search footage, render 9:16 + subtitles
+        MPT-->>FLOW: final MP4
+        FLOW->>BUF: publish Reel via public URL
+        BUF-->>FLOW: poll until status = sent
+        FLOW-->>OP: posted confirmation
+    end
+    Note over FLOW: any stage failure -> 3 attempts w/ backoff,<br/>resume from checkpoint, day-missed alert after deadline
